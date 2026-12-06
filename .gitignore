@@ -1,0 +1,66 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── 虚拟环境 ──
+.venv/
+venv/
+env/
+Envs/
+
+# ── 模型权重（体积大，不入库） ──
+*.pt
+*.pth
+*.onnx
+*.weights
+
+# ── 数据集 ──
+datasets/
+data/raw/
+data/images/
+*.zip
+
+# ── Node / 前端 ──
+node_modules/
+dist/
+.vite/
+*.local
+
+# ── 环境变量（含密钥，不入库） ──
+.env
+.env.*
+!.env.example
+
+# ── IDE ──
+.idea/
+.vscode/
+*.iml
+
+# ── Word 临时文件 ──
+~$*
+
+# ── 系统 ──
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# ── 毕业论文模板文件夹（与代码无关）──
+2027届毕业论文材料模板/
+2027届毕业论文材料模板.zip
+
+# ── 开题报告等 Word 文档（文档在模板目录里管理）──
+1.docx
+4.2501332003-陈劲芝-开题报告111.docx
+主要参考文献-修订稿.docx
+无人超市智能结算系统_开题报告_增加支付宝沙盒支付版.docx
+
+# ── deep-person-reid 和 Graduation project 是独立子库，不纳入本仓库 ──
+deep-person-reid/
+Graduation project/

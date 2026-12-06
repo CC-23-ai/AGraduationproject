@@ -1,0 +1,24 @@
+
+# BoT-SORT 自定义配置
+tracker_type: botsort
+
+# 检测和轨迹关联阈值
+track_high_thresh: 0.25
+track_low_thresh: 0.10
+new_track_thresh: 0.25
+
+# 将丢失的轨迹保留更长时间
+track_buffer: 90
+
+# 轨迹匹配参数
+match_thresh: 0.8
+fuse_score: True
+
+# 摄像头运动补偿
+gmc_method: sparseOptFlow
+
+# 外观重识别：第一轮测试先关闭
+proximity_thresh: 0.5
+appearance_thresh: 0.8
+with_reid: False
+model: auto

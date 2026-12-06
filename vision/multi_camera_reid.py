@@ -1,0 +1,448 @@
+import os
+import time
+import argparse
+from collections import deque
+
+import cv2
+import numpy as np
+import torch
+from ultralytics import YOLO
+from torchreid.utils import FeatureExtractor
+
+
+# =========================
+# 路径配置（自动定位，换电脑不用改）
+# =========================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+YOLO_MODEL = os.path.join(BASE_DIR, "models", "yolov8n.pt")
+
+# 优先使用自定义的 botsort_custom.yaml，如果没有就退回默认的 botsort.yaml
+_custom_tracker = os.path.join(BASE_DIR, "botsort_custom.yaml")
+_default_tracker = os.path.join(BASE_DIR, "botsort.yaml")
+TRACKER_PATH = _custom_tracker if os.path.isfile(_custom_tracker) else _default_tracker
+
+REID_WEIGHTS = os.path.join(
+    BASE_DIR,
+    "reid_weights",
+    "osnet_x1_0_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_"
+    "b64_fb10_softmax_labelsmooth_flip_jitter.pth",
+)
+
+
+# =========================
+# ReID 参数配置
+# =========================
+# 外观相似度阈值：需要根据真实摄像头画面调试
+REID_THRESHOLD = 0.75
+
+# 只有在另一台摄像头近期也看到该用户时，才优先考虑跨摄像头合并
+CROSS_CAMERA_WINDOW = 2.0
+
+# 用户轨迹多长时间未出现后，从匹配库中删除（秒）
+IDENTITY_TTL = 30.0
+
+# 每个用户保留最近若干个外观特征
+MAX_FEATURES = 10
+
+
+def normalize(feature):
+    """将特征向量归一化。"""
+    feature = np.asarray(feature, dtype=np.float32).reshape(-1)
+    norm = np.linalg.norm(feature)
+
+    if norm < 1e-12:
+        return None
+
+    return feature / norm
+
+
+class GlobalIdentityManager:
+    """把不同摄像头的局部轨迹映射到统一用户编号。"""
+
+    def __init__(self):
+        self.next_id = 1
+
+        # global_id -> identity information
+        self.identities = {}
+
+        # (camera_name, local_track_id) -> global_id
+        self.local_to_global = {}
+
+    def new_identity(self, feature, camera, now):
+        global_id = f"User_{self.next_id:03d}"
+        self.next_id += 1
+
+        self.identities[global_id] = {
+            "features": deque([feature], maxlen=MAX_FEATURES),
+            "last_seen": now,
+            "camera_seen": {camera: now},
+        }
+
+        return global_id
+
+    def update(self, camera, local_id, feature, now):
+        key = (camera, int(local_id))
+
+        # 已建立映射的局部轨迹，优先保持原有用户编号
+        global_id = self.local_to_global.get(key)
+
+        if global_id in self.identities:
+            identity = self.identities[global_id]
+            identity["last_seen"] = now
+            identity["camera_seen"][camera] = now
+            identity["features"].append(feature)
+            return global_id
+
+        best_id = None
+        best_similarity = -1.0
+
+        # 搜索近期在其他摄像头出现过的身份
+        for candidate_id, identity in self.identities.items():
+
+            # 不能把同一摄像头中的两个不同轨迹直接合并成同一个用户
+            same_camera_recent = (
+                now - identity["camera_seen"].get(camera, -1e9)
+                < CROSS_CAMERA_WINDOW
+            )
+
+            if same_camera_recent:
+                continue
+
+            # 重叠视野场景：优先匹配近期在其他摄像头出现的用户
+            other_camera_recent = any(
+                cam != camera
+                and now - seen_time < CROSS_CAMERA_WINDOW
+                for cam, seen_time in identity["camera_seen"].items()
+            )
+
+            if not other_camera_recent:
+                continue
+
+            # 对历史外观特征取平均相似度，降低单帧噪声
+            similarities = [
+                float(np.dot(feature, old_feature))
+                for old_feature in identity["features"]
+            ]
+
+            similarity = float(np.mean(similarities))
+
+            if similarity > best_similarity:
+                best_similarity = similarity
+                best_id = candidate_id
+
+        if best_id is not None and best_similarity >= REID_THRESHOLD:
+            global_id = best_id
+            identity = self.identities[global_id]
+
+            identity["features"].append(feature)
+            identity["last_seen"] = now
+            identity["camera_seen"][camera] = now
+        else:
+            global_id = self.new_identity(feature, camera, now)
+
+        self.local_to_global[key] = global_id
+        return global_id
+
+    def cleanup(self, now):
+        """清理长时间没有出现的身份和过期轨迹映射。"""
+        expired = [
+            global_id
+            for global_id, identity in self.identities.items()
+            if now - identity["last_seen"] > IDENTITY_TTL
+        ]
+
+        for global_id in expired:
+            del self.identities[global_id]
+
+        expired_keys = [
+            key
+            for key, global_id in self.local_to_global.items()
+            if global_id not in self.identities
+        ]
+
+        for key in expired_keys:
+            del self.local_to_global[key]
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="YOLOv8 + OSNet 多摄像头行人重识别系统"
+    )
+
+    parser.add_argument(
+        "--cameras",
+        nargs="+",
+        default=["0"],
+        help="摄像头编号或视频文件路径，例如 --cameras 0 1 或 --cameras video.mp4"
+    )
+
+    parser.add_argument(
+        "--model",
+        default=YOLO_MODEL,
+        help="YOLO 模型路径"
+    )
+
+    parser.add_argument(
+        "--tracker",
+        default=TRACKER_PATH,
+        help="BotSORT 跟踪器配置文件路径"
+    )
+
+    parser.add_argument(
+        "--reid-weights",
+        default=REID_WEIGHTS,
+        help="OSNet 预训练权重文件路径"
+    )
+
+    parser.add_argument(
+        "--conf",
+        type=float,
+        default=0.25,
+        help="YOLO 检测置信度阈值"
+    )
+
+    parser.add_argument(
+        "--imgsz",
+        type=int,
+        default=416,
+        help="YOLO 推理尺寸"
+    )
+
+    args = parser.parse_args()
+
+    # =============== 文件存在性检查 ===============
+    if not os.path.isfile(args.model):
+        raise FileNotFoundError(f"找不到 YOLO 模型文件：{args.model}")
+
+    if not os.path.isfile(args.tracker):
+        raise FileNotFoundError(f"找不到跟踪器配置文件：{args.tracker}")
+
+    if not os.path.isfile(args.reid_weights):
+        raise FileNotFoundError(f"找不到 ReID 权重文件：{args.reid_weights}")
+
+    # =============== 设备 ===============
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    print("=" * 60)
+    print(f"当前设备：{device}")
+    print(f"YOLO 模型：{args.model}")
+    print(f"跟踪器  ：{args.tracker}")
+    print(f"ReID 权重：{args.reid_weights}")
+    print(f"摄像头  ：{args.cameras}")
+    print("=" * 60)
+    print("按 q 退出，按 p 暂停/继续")
+
+    # =============== 加载模型 ===============
+    # 每路摄像头有自己的 YOLO 模型与跟踪状态
+    models = {
+        camera_name: YOLO(args.model)
+        for camera_name in args.cameras
+    }
+
+    # 加载 OSNet 外观特征提取器
+    extractor = FeatureExtractor(
+        model_name="osnet_x1_0",
+        model_path=args.reid_weights,
+        device=device
+    )
+
+    # =============== 打开视频源 ===============
+    captures = {}
+    for camera_name in args.cameras:
+        # 数字 -> 摄像头索引；否则按视频文件路径处理
+        source = int(camera_name) if camera_name.isdigit() else camera_name
+        captures[camera_name] = cv2.VideoCapture(source)
+
+        if not captures[camera_name].isOpened():
+            print(
+                f"警告：摄像头/视频 {camera_name} 打开失败，"
+                "请检查设备编号和占用情况。"
+            )
+
+    manager = GlobalIdentityManager()
+
+    # 用于暂停时显示上一帧
+    last_annotated = {}
+    paused = False
+
+    try:
+        while True:
+            now = time.time()
+            manager.cleanup(now)
+
+            opened_count = 0
+
+            for camera_name, cap in captures.items():
+                if not cap.isOpened():
+                    continue
+
+                opened_count += 1
+
+                # ---------- 暂停 ----------
+                if paused:
+                    if camera_name in last_annotated:
+                        cv2.imshow(
+                            f"Camera_{camera_name}",
+                            last_annotated[camera_name]
+                        )
+                    continue
+
+                # ---------- 读取帧 ----------
+                ok, frame = cap.read()
+
+                if not ok:
+                    continue
+
+                # ---------- YOLO 检测 + BotSORT 跟踪 ----------
+                result = models[camera_name].track(
+                    frame,
+                    persist=True,
+                    classes=[0],
+                    tracker=args.tracker,
+                    conf=args.conf,
+                    imgsz=args.imgsz,
+                    verbose=False
+                )[0]
+
+                annotated = frame.copy()
+
+                if result.boxes is None or result.boxes.id is None:
+                    # 当前无检测，直接显示原始画面
+                    cv2.putText(
+                        annotated,
+                        f"Camera {camera_name} | Persons: 0",
+                        (20, 35),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8,
+                        (0, 255, 255),
+                        2
+                    )
+                    last_annotated[camera_name] = annotated
+                    cv2.imshow(f"Camera_{camera_name}", annotated)
+                    continue
+
+                boxes = result.boxes.xyxy.cpu().numpy()
+                local_ids = result.boxes.id.int().cpu().tolist()
+
+                # ---------- 裁剪行人图像，送入 ReID 特征提取器 ----------
+                crops = []
+                valid_indices = []
+
+                height, width = frame.shape[:2]
+
+                for i, box in enumerate(boxes):
+                    x1, y1, x2, y2 = map(int, box)
+
+                    x1 = max(0, min(x1, width - 1))
+                    x2 = max(0, min(x2, width))
+                    y1 = max(0, min(y1, height - 1))
+                    y2 = max(0, min(y2, height))
+
+                    if x2 <= x1 or y2 <= y1:
+                        continue
+
+                    crop = frame[y1:y2, x1:x2]
+
+                    if crop.size == 0:
+                        continue
+
+                    # Torchreid 的 FeatureExtractor 接受图像列表
+                    crops.append(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
+                    valid_indices.append(i)
+
+                # ---------- ReID 特征提取 ----------
+                if crops:
+                    with torch.no_grad():
+                        features = extractor(crops)
+
+                    features = features.detach().cpu().numpy()
+
+                    for feature_index, detection_index in enumerate(
+                        valid_indices
+                    ):
+                        feature = normalize(features[feature_index])
+
+                        if feature is None:
+                            continue
+
+                        global_id = manager.update(
+                            camera=camera_name,
+                            local_id=local_ids[detection_index],
+                            feature=feature,
+                            now=now
+                        )
+
+                        x1, y1, x2, y2 = map(
+                            int, boxes[detection_index]
+                        )
+
+                        cv2.rectangle(
+                            annotated,
+                            (x1, y1),
+                            (x2, y2),
+                            (0, 255, 0),
+                            2
+                        )
+
+                        label = (
+                            f"{global_id} "
+                            f"(local:{local_ids[detection_index]})"
+                        )
+
+                        cv2.putText(
+                            annotated,
+                            label,
+                            (x1, max(25, y1 - 8)),
+                            cv2.FONT_HERSHEY_SIMPLEX,
+                            0.6,
+                            (0, 255, 0),
+                            2
+                        )
+
+                # ---------- 画面上叠加摄像头信息 ----------
+                cv2.putText(
+                    annotated,
+                    f"Camera {camera_name} | Persons: {len(boxes)}",
+                    (20, 35),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.8,
+                    (0, 255, 255),
+                    2
+                )
+
+                if paused:
+                    cv2.putText(
+                        annotated,
+                        "PAUSED (press P to resume)",
+                        (20, 70),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.8,
+                        (0, 0, 255),
+                        2
+                    )
+
+                last_annotated[camera_name] = annotated
+                cv2.imshow(f"Camera_{camera_name}", annotated)
+
+            if opened_count == 0:
+                print("没有可读取的摄像头画面。")
+                break
+
+            # ---------- 按键处理 ----------
+            key = cv2.waitKey(1) & 0xFF
+
+            if key == ord("q"):
+                break
+            elif key == ord("p"):
+                paused = not paused
+                print("已暂停" if paused else "已继续")
+
+    finally:
+        for cap in captures.values():
+            cap.release()
+
+        cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()
