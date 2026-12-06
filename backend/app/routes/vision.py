@@ -7,6 +7,16 @@ from app.models.product import Product
 bp = Blueprint("vision", __name__)
 
 
+@bp.get("/events")
+def list_events():
+    session_id = request.args.get("session_id", type=int)
+    q = BehaviorEvent.query
+    if session_id:
+        q = q.filter_by(session_id=session_id)
+    events = q.order_by(BehaviorEvent.created_at.desc()).limit(100).all()
+    return jsonify([e.to_dict() for e in events])
+
+
 @bp.post("/events")
 def receive_event():
     """
