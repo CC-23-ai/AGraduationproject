@@ -6,6 +6,7 @@ load_dotenv()
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret")
+    JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "jwt-dev-secret-change-me")
     DB_HOST     = os.getenv("DB_HOST", "127.0.0.1")
     DB_PORT     = os.getenv("DB_PORT", "3306")
     DB_NAME     = os.getenv("DB_NAME", "smart_supermarket")
