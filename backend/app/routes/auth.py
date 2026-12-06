@@ -1,18 +1,25 @@
+import re
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity, get_jwt
-from app import db
+from app import db, limiter
 from app.models.user import User
 from app.utils.auth import admin_required
 
 bp = Blueprint("auth", __name__)
 
+USERNAME_RE = re.compile(r'^[a-zA-Z0-9_一-龥]{2,32}$')
+
 
 @bp.post("/signup")
+@limiter.limit("5 per minute; 20 per hour")
 def signup():
     """用户自助注册，角色固定为 user。"""
     data = request.get_json()
     if not data.get("username") or not data.get("password"):
         return jsonify({"error": "用户名和密码不能为空"}), 400
+    if not USERNAME_RE.match(data["username"]):
+        return jsonify({"error": "用户名只能包含字母、数字、下划线或中文，2~32 位"}), 400
     if len(data["password"]) < 6:
         return jsonify({"error": "密码至少 6 位"}), 400
     if User.query.filter_by(username=data["username"]).first():
@@ -44,6 +51,7 @@ def register():
 
 
 @bp.post("/login")
+@limiter.limit("10 per minute; 50 per hour")
 def login():
     data = request.get_json()
     user = User.query.filter_by(username=data.get("username")).first()
