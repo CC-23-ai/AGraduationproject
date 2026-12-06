@@ -72,6 +72,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { User as UserIcon, Lock as LockIcon } from '@element-plus/icons-vue'
 import { signup } from '../api/index.js'
+import { checkPasswordFun } from '../utils/checkPassword.js'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
@@ -84,7 +85,15 @@ const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, message: '密码至少 6 位', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (!value) return callback()
+        const result = checkPasswordFun(value, form.value.username || 'placeholder')
+        if (!result.flag) callback(new Error(result.message))
+        else callback()
+      },
+      trigger: 'blur',
+    },
   ],
   confirm: [
     { required: true, message: '请确认密码', trigger: 'blur' },
@@ -99,6 +108,13 @@ const rules = {
 }
 
 async function handleSignup() {
+  // 先用 checkPasswordFun 整体校验
+  const check = checkPasswordFun(form.value.password, form.value.username)
+  if (!check.flag) {
+    errorMsg.value = check.message
+    return
+  }
+
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
 
