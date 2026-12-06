@@ -13,16 +13,15 @@ http.interceptors.request.use(config => {
   return config
 })
 
-// 响应拦截：401 跳登录页
+// 响应拦截：401 跳登录页（登录页本身除外，避免死循环）
 http.interceptors.response.use(
   res => res,
   err => {
-    if (err.response?.status === 401) {
+    const isLoginRequest = err.config?.url?.includes('/auth/login')
+    if (err.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token')
       localStorage.removeItem('user')
       window.location.href = '/login'
-    } else {
-      ElMessage.error(err.response?.data?.error || '请求失败')
     }
     return Promise.reject(err)
   }
