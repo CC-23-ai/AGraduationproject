@@ -1,6 +1,7 @@
 import uuid
 from datetime import datetime
 from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required
 from app import db
 from app.models.cart import Cart
 from app.models.order import Order, OrderItem
@@ -9,6 +10,7 @@ bp = Blueprint("orders", __name__)
 
 
 @bp.post("/")
+@jwt_required()
 def create_order():
     """根据购物车生成订单，金额由后端计算。"""
     data = request.get_json()
@@ -44,6 +46,7 @@ def create_order():
 
 
 @bp.get("/<order_no>")
+@jwt_required()
 def get_order(order_no):
     order = Order.query.filter_by(order_no=order_no).first_or_404()
     return jsonify(order.to_dict())

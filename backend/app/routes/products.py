@@ -1,6 +1,8 @@
 from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required
 from app import db
 from app.models.product import Product
+from app.utils.auth import admin_required
 
 bp = Blueprint("products", __name__)
 
@@ -18,6 +20,7 @@ def get_product(product_id):
 
 
 @bp.post("/")
+@admin_required
 def create_product():
     data = request.get_json()
     p = Product(

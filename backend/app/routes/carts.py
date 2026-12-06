@@ -1,4 +1,5 @@
 from flask import Blueprint, jsonify, request
+from flask_jwt_extended import jwt_required
 from app import db
 from app.models.cart import Cart, CartItem
 from app.models.product import Product
@@ -7,6 +8,7 @@ bp = Blueprint("carts", __name__)
 
 
 @bp.post("/items")
+@jwt_required()
 def add_item():
     """视觉模块确认拿取后调用，把商品加入购物车。"""
     data = request.get_json()
@@ -32,6 +34,7 @@ def add_item():
 
 
 @bp.delete("/items/<int:item_id>")
+@jwt_required()
 def remove_item(item_id):
     """放回商品时减少数量或删除条目。"""
     item = CartItem.query.get_or_404(item_id)

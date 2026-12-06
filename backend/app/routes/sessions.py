@@ -1,5 +1,6 @@
 import uuid
 from flask import Blueprint, jsonify
+from flask_jwt_extended import jwt_required
 from app import db
 from app.models.session import CustomerSession
 from app.models.cart import Cart
@@ -8,6 +9,7 @@ bp = Blueprint("sessions", __name__)
 
 
 @bp.post("/")
+@jwt_required()
 def create_session():
     global_user_id = "User_" + uuid.uuid4().hex[:8].upper()
     session = CustomerSession(global_user_id=global_user_id)
