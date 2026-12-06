@@ -39,6 +39,8 @@ export const createProduct = (data) => http.post('/products/', data)
 
 // 会话
 export const createSession = () => http.post('/sessions/')
+export const getMySession = () => http.get('/sessions/my')
+export const getMyOrders = () => http.get('/sessions/my/orders')
 export const getSessionCart = (sessionId) => http.get(`/sessions/${sessionId}/cart`)
 
 // 购物车

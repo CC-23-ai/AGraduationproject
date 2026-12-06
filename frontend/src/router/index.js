@@ -6,15 +6,27 @@ import Cart from '../views/Cart.vue'
 import Orders from '../views/Orders.vue'
 import Events from '../views/Events.vue'
 import Users from '../views/Users.vue'
+import UserHome from '../views/UserHome.vue'
+import UserCart from '../views/UserCart.vue'
+import UserEvents from '../views/UserEvents.vue'
+import UserOrders from '../views/UserOrders.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: Login, meta: { public: true } },
-  { path: '/', name: 'dashboard', component: Dashboard },
-  { path: '/products', name: 'products', component: Products },
-  { path: '/events', name: 'events', component: Events },
-  { path: '/cart', name: 'cart', component: Cart },
-  { path: '/orders', name: 'orders', component: Orders },
-  { path: '/users', name: 'users', component: Users, meta: { admin: true } },
+
+  // ---- 用户端 ----
+  { path: '/my', name: 'userHome', component: UserHome, meta: { role: 'user' } },
+  { path: '/my/cart', name: 'userCart', component: UserCart, meta: { role: 'user' } },
+  { path: '/my/events', name: 'userEvents', component: UserEvents, meta: { role: 'user' } },
+  { path: '/my/orders', name: 'userOrders', component: UserOrders, meta: { role: 'user' } },
+
+  // ---- 管理端 ----
+  { path: '/', name: 'dashboard', component: Dashboard, meta: { role: 'admin' } },
+  { path: '/products', name: 'products', component: Products, meta: { role: 'admin' } },
+  { path: '/events', name: 'events', component: Events, meta: { role: 'admin' } },
+  { path: '/cart', name: 'cart', component: Cart, meta: { role: 'admin' } },
+  { path: '/orders', name: 'orders', component: Orders, meta: { role: 'admin' } },
+  { path: '/users', name: 'users', component: Users, meta: { role: 'admin' } },
 ]
 
 const router = createRouter({
@@ -22,19 +34,27 @@ const router = createRouter({
   routes,
 })
 
-// 全局守卫：未登录跳 /login，非管理员访问管理页跳 /
+function currentUser() {
+  try { return JSON.parse(localStorage.getItem('user') || 'null') } catch { return null }
+}
+
 router.beforeEach(to => {
   const token = localStorage.getItem('token')
+  const user = currentUser()
 
+  // 未登录只能去登录页
   if (!to.meta.public && !token) {
     return { name: 'login' }
   }
 
-  if (to.meta.admin) {
-    const user = JSON.parse(localStorage.getItem('user') || '{}')
-    if (user.role !== 'admin') {
-      return { name: 'dashboard' }
-    }
+  // 已登录访问登录页 → 按角色跳首页
+  if (to.name === 'login' && token && user) {
+    return { name: user.role === 'admin' ? 'dashboard' : 'userHome' }
+  }
+
+  // 角色不匹配 → 跳自己的首页
+  if (to.meta.role && user && to.meta.role !== user.role) {
+    return { name: user.role === 'admin' ? 'dashboard' : 'userHome' }
   }
 })
 

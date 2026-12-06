@@ -8,25 +8,43 @@
       <div class="logo">无人超市系统</div>
       <el-menu :router="true" :default-active="$route.path"
         background-color="#1a1a2e" text-color="#ccc" active-text-color="#409EFF">
-        <el-menu-item index="/">
-          <el-icon><HomeFilled /></el-icon>总览
-        </el-menu-item>
-        <el-menu-item index="/products">
-          <el-icon><Goods /></el-icon>商品管理
-        </el-menu-item>
-        <el-menu-item index="/events">
-          <el-icon><VideoCamera /></el-icon>行为事件
-        </el-menu-item>
-        <el-menu-item index="/cart">
-          <el-icon><ShoppingCart /></el-icon>购物清单
-        </el-menu-item>
-        <el-menu-item index="/orders">
-          <el-icon><List /></el-icon>订单管理
-        </el-menu-item>
-        <!-- 仅管理员可见 -->
-        <el-menu-item v-if="isAdmin" index="/users">
-          <el-icon><User /></el-icon>用户管理
-        </el-menu-item>
+        <!-- 用户端菜单 -->
+        <template v-if="!isAdmin">
+          <el-menu-item index="/my">
+            <el-icon><HomeFilled /></el-icon>我的购物
+          </el-menu-item>
+          <el-menu-item index="/my/cart">
+            <el-icon><ShoppingCart /></el-icon>购物清单
+          </el-menu-item>
+          <el-menu-item index="/my/events">
+            <el-icon><VideoCamera /></el-icon>待确认事件
+          </el-menu-item>
+          <el-menu-item index="/my/orders">
+            <el-icon><List /></el-icon>我的订单
+          </el-menu-item>
+        </template>
+
+        <!-- 管理端菜单 -->
+        <template v-else>
+          <el-menu-item index="/">
+            <el-icon><HomeFilled /></el-icon>总览
+          </el-menu-item>
+          <el-menu-item index="/products">
+            <el-icon><Goods /></el-icon>商品管理
+          </el-menu-item>
+          <el-menu-item index="/events">
+            <el-icon><VideoCamera /></el-icon>行为事件
+          </el-menu-item>
+          <el-menu-item index="/cart">
+            <el-icon><ShoppingCart /></el-icon>购物清单
+          </el-menu-item>
+          <el-menu-item index="/orders">
+            <el-icon><List /></el-icon>订单管理
+          </el-menu-item>
+          <el-menu-item index="/users">
+            <el-icon><User /></el-icon>用户管理
+          </el-menu-item>
+        </template>
       </el-menu>
 
       <!-- 底部：当前用户 + 退出 -->
