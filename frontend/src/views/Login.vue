@@ -58,6 +58,11 @@
         >
           {{ locked ? `请等待 ${lockCountdown} 秒` : '登 录' }}
         </el-button>
+
+        <div style="text-align:center;color:#999;font-size:13px;margin-top:14px">
+          还没有账号？
+          <el-link type="primary" @click="$router.push('/signup')">立即注册</el-link>
+        </div>
       </el-form>
     </el-card>
   </div>

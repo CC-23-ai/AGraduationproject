@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Login from '../views/Login.vue'
+import Signup from '../views/Signup.vue'
 import Dashboard from '../views/Dashboard.vue'
 import Products from '../views/Products.vue'
 import Cart from '../views/Cart.vue'
@@ -13,6 +14,7 @@ import UserOrders from '../views/UserOrders.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: Login, meta: { public: true } },
+  { path: '/signup', name: 'signup', component: Signup, meta: { public: true } },
 
   // ---- 用户端 ----
   { path: '/my', name: 'userHome', component: UserHome, meta: { role: 'user' } },

@@ -7,6 +7,24 @@ from app.utils.auth import admin_required
 bp = Blueprint("auth", __name__)
 
 
+@bp.post("/signup")
+def signup():
+    """用户自助注册，角色固定为 user。"""
+    data = request.get_json()
+    if not data.get("username") or not data.get("password"):
+        return jsonify({"error": "用户名和密码不能为空"}), 400
+    if len(data["password"]) < 6:
+        return jsonify({"error": "密码至少 6 位"}), 400
+    if User.query.filter_by(username=data["username"]).first():
+        return jsonify({"error": "用户名已存在"}), 400
+
+    user = User(username=data["username"], role="user")
+    user.set_password(data["password"])
+    db.session.add(user)
+    db.session.commit()
+    return jsonify(user.to_dict()), 201
+
+
 @bp.post("/register")
 @admin_required
 def register():

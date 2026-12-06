@@ -29,6 +29,7 @@ http.interceptors.response.use(
 
 // 认证
 export const login = (data) => http.post('/auth/login', data)
+export const signup = (data) => http.post('/auth/signup', data)
 export const getMe = () => http.get('/auth/me')
 export const listUsers = () => http.get('/auth/users')
 export const registerUser = (data) => http.post('/auth/register', data)
