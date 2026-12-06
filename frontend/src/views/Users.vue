@@ -48,12 +48,29 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { listUsers, registerUser } from '../api/index.js'
+import { checkPasswordFun } from '../utils/checkPassword.js'
 import { ElMessage } from 'element-plus'
 
 const users = ref([])
 const loading = ref(false)
 const dialogVisible = ref(false)
 const form = ref({ username: '', password: '', role: 'user' })
+
+const rules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (!value) return callback()
+        const result = checkPasswordFun(value, form.value.username || 'placeholder')
+        if (!result.flag) callback(new Error(result.message))
+        else callback()
+      },
+      trigger: 'blur',
+    },
+  ],
+}
 
 async function load() {
   loading.value = true
@@ -66,6 +83,11 @@ async function load() {
 }
 
 async function handleCreate() {
+  const check = checkPasswordFun(form.value.password, form.value.username)
+  if (!check.flag) {
+    ElMessage.error(check.message)
+    return
+  }
   try {
     await registerUser(form.value)
     ElMessage.success('用户已创建')

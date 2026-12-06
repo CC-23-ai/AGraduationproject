@@ -69,6 +69,26 @@ def login():
     })
 
 
+@bp.put("/password")
+@jwt_required()
+def change_password():
+    """用户修改自己的密码。"""
+    data = request.get_json()
+    user_id = int(get_jwt_identity())
+    user = User.query.get_or_404(user_id)
+
+    if not user.check_password(data.get("old_password", "")):
+        return jsonify({"error": "原密码错误"}), 400
+
+    new_pwd = data.get("new_password", "")
+    if len(new_pwd) < 6:
+        return jsonify({"error": "新密码至少 6 位"}), 400
+
+    user.set_password(new_pwd)
+    db.session.commit()
+    return jsonify({"message": "密码修改成功"})
+
+
 @bp.get("/me")
 @jwt_required()
 def me():

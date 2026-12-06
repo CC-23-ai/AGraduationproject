@@ -22,6 +22,9 @@
           <el-menu-item index="/my/orders">
             <el-icon><List /></el-icon>我的订单
           </el-menu-item>
+          <el-menu-item index="/change-password">
+            <el-icon><Lock /></el-icon>修改密码
+          </el-menu-item>
         </template>
 
         <!-- 管理端菜单 -->
@@ -43,6 +46,9 @@
           </el-menu-item>
           <el-menu-item index="/users">
             <el-icon><User /></el-icon>用户管理
+          </el-menu-item>
+          <el-menu-item index="/change-password">
+            <el-icon><Lock /></el-icon>修改密码
           </el-menu-item>
         </template>
       </el-menu>
@@ -67,7 +73,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { HomeFilled, Goods, VideoCamera, ShoppingCart, List, User } from '@element-plus/icons-vue'
+import { HomeFilled, Goods, VideoCamera, ShoppingCart, List, User, Lock } from '@element-plus/icons-vue'
 
 const router = useRouter()
 

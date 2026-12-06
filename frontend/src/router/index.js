@@ -11,6 +11,7 @@ import UserHome from '../views/UserHome.vue'
 import UserCart from '../views/UserCart.vue'
 import UserEvents from '../views/UserEvents.vue'
 import UserOrders from '../views/UserOrders.vue'
+import ChangePassword from '../views/ChangePassword.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: Login, meta: { public: true } },
@@ -21,6 +22,7 @@ const routes = [
   { path: '/my/cart', name: 'userCart', component: UserCart, meta: { role: 'user' } },
   { path: '/my/events', name: 'userEvents', component: UserEvents, meta: { role: 'user' } },
   { path: '/my/orders', name: 'userOrders', component: UserOrders, meta: { role: 'user' } },
+  { path: '/change-password', name: 'changePassword', component: ChangePassword },
 
   // ---- 管理端 ----
   { path: '/', name: 'dashboard', component: Dashboard, meta: { role: 'admin' } },

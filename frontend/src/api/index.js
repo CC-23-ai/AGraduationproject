@@ -31,6 +31,7 @@ http.interceptors.response.use(
 export const login = (data) => http.post('/auth/login', data)
 export const signup = (data) => http.post('/auth/signup', data)
 export const getMe = () => http.get('/auth/me')
+export const changePassword = (data) => http.put('/auth/password', data)
 export const listUsers = () => http.get('/auth/users')
 export const registerUser = (data) => http.post('/auth/register', data)
 
