@@ -1,0 +1,29 @@
+from datetime import datetime
+from app import db
+
+
+class BehaviorEvent(db.Model):
+    __tablename__ = "behavior_events"
+
+    id           = db.Column(db.Integer, primary_key=True)
+    session_id   = db.Column(db.Integer, db.ForeignKey("customer_sessions.id"))
+    camera_id    = db.Column(db.String(32))
+    track_id     = db.Column(db.String(32))
+    product_id   = db.Column(db.Integer, db.ForeignKey("products.id"))
+    event_type   = db.Column(db.String(16))    # pickup / return
+    confidence   = db.Column(db.Float)
+    event_status = db.Column(db.String(16), default="pending")  # pending / confirmed / cancelled
+    created_at   = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "session_id": self.session_id,
+            "camera_id": self.camera_id,
+            "track_id": self.track_id,
+            "product_id": self.product_id,
+            "event_type": self.event_type,
+            "confidence": self.confidence,
+            "event_status": self.event_status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
