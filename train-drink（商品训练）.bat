@@ -10,7 +10,7 @@ D:\a\envs\yolov8\python.exe vision\collect_drink.py --out datasets\raw\drink2
 
 echo.
 echo ============================================
-echo  Step 2/3: Auto-labeling (yolov8n -> bottle)
+echo  Step 2/3: Auto-labeling (yolov8n detects bottle)
 echo ============================================
 D:\a\envs\yolov8\python.exe datasets\prepare_drink2.py
 
