@@ -1,9 +1,12 @@
+from datetime import datetime, timedelta
+
 from flask import Blueprint, jsonify, request
 from app import db
 from app.models.event import BehaviorEvent
 from app.models.cart import Cart, CartItem
 from app.models.product import Product
 from app.models.identity_binding import IdentityBinding
+from app.models.identity_presence import IdentityPresence
 
 bp = Blueprint("vision", __name__)
 
@@ -112,3 +115,39 @@ def _apply_event_to_cart(event):
             item.subtotal = item.unit_price * item.quantity
         else:
             db.session.delete(item)
+
+
+@bp.post("/identities")
+def report_identities():
+    """视觉进程周期性上报当前活跃的全局身份列表。"""
+    data = request.get_json()
+    items = data.get("identities") or []
+    now = datetime.utcnow()
+
+    for item in items:
+        gid = item.get("visual_global_id")
+        if not gid:
+            continue
+        presence = IdentityPresence.query.filter_by(visual_global_id=gid).first()
+        if presence:
+            presence.camera_id = item.get("camera_id", presence.camera_id)
+            presence.last_seen = now
+        else:
+            db.session.add(IdentityPresence(
+                visual_global_id=gid,
+                camera_id=item.get("camera_id"),
+                last_seen=now,
+            ))
+    db.session.commit()
+    return jsonify({"message": "ok"})
+
+
+@bp.get("/identities")
+def list_identities():
+    """查询最近活跃的全局身份（前端绑定页面展示），默认最近 30 秒。"""
+    since = datetime.utcnow() - timedelta(seconds=30)
+    presences = (IdentityPresence.query
+                 .filter(IdentityPresence.last_seen >= since)
+                 .order_by(IdentityPresence.visual_global_id)
+                 .all())
+    return jsonify([p.to_dict() for p in presences])

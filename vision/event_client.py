@@ -49,3 +49,24 @@ def post_event(
     except urllib.error.URLError as e:
         print("[event_client] 推送失败：", e)
         return None
+
+
+def post_identities(identities):
+    """上报当前活跃的全局身份列表到后端 /api/vision/identities。
+
+    identities: [{"visual_global_id": "User_001", "camera_id": "cam0"}, ...]
+    """
+    payload = {"identities": identities}
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        BACKEND_URL + "/api/vision/identities",
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return json.loads(resp.read())
+    except urllib.error.URLError as e:
+        print("[event_client] 身份上报失败：", e)
+        return None

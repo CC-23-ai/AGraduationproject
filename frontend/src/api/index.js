@@ -58,3 +58,11 @@ export const getEvents = (sessionId) =>
   http.get('/vision/events', { params: { session_id: sessionId } })
 export const confirmEvent = (eventId, action) =>
   http.post(`/vision/events/${eventId}/confirm`, { action })
+
+// 身份绑定（方案 B）
+export const listActiveSessions = () => http.get('/sessions/active')
+export const listBindings = () => http.get('/sessions/bindings')
+export const bindIdentity = (sessionId, visualGlobalId) =>
+  http.post(`/sessions/${sessionId}/bind`, { visual_global_id: visualGlobalId })
+export const unbindIdentity = (sessionId) => http.delete(`/sessions/${sessionId}/bind`)
+export const listIdentityPresence = () => http.get('/vision/identities')

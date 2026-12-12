@@ -11,7 +11,7 @@ from torchreid.utils import FeatureExtractor
 
 from detector import Detector
 from behavior_analyzer import BehaviorAnalyzer
-from event_client import post_event
+from event_client import post_event, post_identities
 
 
 # =========================
@@ -306,10 +306,21 @@ def main():
     last_annotated = {}
     paused = False
 
+    # 身份上报节流
+    last_report = 0.0
+
     try:
         while True:
             now = time.time()
             manager.cleanup(now)
+
+            # 定期上报当前活跃身份（供前端绑定页面展示）
+            if now - last_report > 2.0:
+                last_report = now
+                post_identities([
+                    {"visual_global_id": gid, "camera_id": None}
+                    for gid in manager.identities.keys()
+                ])
 
             opened_count = 0
 

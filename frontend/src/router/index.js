@@ -12,6 +12,7 @@ import UserCart from '../views/UserCart.vue'
 import UserEvents from '../views/UserEvents.vue'
 import UserOrders from '../views/UserOrders.vue'
 import ChangePassword from '../views/ChangePassword.vue'
+import BindIdentity from '../views/BindIdentity.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: Login, meta: { public: true } },
@@ -31,6 +32,7 @@ const routes = [
   { path: '/cart', name: 'cart', component: Cart, meta: { role: 'admin' } },
   { path: '/orders', name: 'orders', component: Orders, meta: { role: 'admin' } },
   { path: '/users', name: 'users', component: Users, meta: { role: 'admin' } },
+  { path: '/bindings', name: 'bindings', component: BindIdentity, meta: { role: 'admin' } },
 ]
 
 const router = createRouter({

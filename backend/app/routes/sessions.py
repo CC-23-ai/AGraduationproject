@@ -135,3 +135,22 @@ def list_bindings():
     """列出所有活跃绑定（调试 / 前端展示用）。"""
     bindings = IdentityBinding.query.filter_by(status="active").all()
     return jsonify([b.to_dict() for b in bindings])
+
+
+@bp.get("/active")
+@jwt_required()
+def list_active_sessions():
+    """列出所有活跃会话（含用户名），供身份绑定页面选择目标。"""
+    from app.models.user import User
+    sessions = (CustomerSession.query
+                .filter_by(status="active")
+                .order_by(CustomerSession.id.desc())
+                .all())
+    result = []
+    for s in sessions:
+        user = User.query.get(s.user_id) if s.user_id else None
+        result.append({
+            **s.to_dict(),
+            "username": user.username if user else None,
+        })
+    return jsonify(result)

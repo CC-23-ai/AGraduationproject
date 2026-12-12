@@ -252,6 +252,12 @@
 
 响应 `200`：绑定对象数组（`IdentityBinding`）。
 
+### 3.9 列出活跃会话 🔒 `GET /api/sessions/active`
+
+列出所有 `status="active"` 的会话（含用户名），供身份绑定页面选择目标。
+
+响应 `200`：会话数组，每项含 `id, global_user_id, user_id, username, start_time, end_time, status`。
+
 ---
 
 ## 4. 购物车 `/api/cart`
@@ -379,6 +385,35 @@
 
 响应 `200`：更新后的事件对象。
 
+### 6.4 上报活跃身份 `POST /api/vision/identities`
+
+视觉进程周期性调用，上报当前画面里出现的全局身份（供前端绑定页面展示）。
+
+请求体：
+
+```json
+{
+  "identities": [
+    { "visual_global_id": "User_001", "camera_id": "cam0" },
+    { "visual_global_id": "User_002", "camera_id": "cam0" }
+  ]
+}
+```
+
+响应 `200`：`{ "message": "ok" }`
+
+### 6.5 查询活跃身份 `GET /api/vision/identities`
+
+返回最近 30 秒内上报过的全局身份。
+
+响应 `200`：
+
+```json
+[
+  { "id": 1, "visual_global_id": "User_001", "camera_id": "cam0", "last_seen": "..." }
+]
+```
+
 ---
 
 ## 7. 数据结构速查
@@ -393,5 +428,6 @@
 | OrderItem | `product_id, product_name, quantity, unit_price, subtotal` |
 | BehaviorEvent | `id, session_id, camera_id, track_id, visual_global_id, product_id, event_type, confidence, event_status, created_at` |
 | IdentityBinding | `id, visual_global_id, session_id, user_id, status, bound_at` |
+| IdentityPresence | `id, visual_global_id, camera_id, last_seen` |
 
 > 金额字段（`price` / `unit_price` / `subtotal` / `total_amount`）在数据库中为 `DECIMAL(10,2)`，接口返回时转为数字（单位：元）。
