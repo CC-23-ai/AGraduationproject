@@ -44,7 +44,7 @@ REID_THRESHOLD = 0.50
 SAME_CAMERA_PROTECT = 0.5
 
 # 用户轨迹多长时间未出现后，从匹配库中删除（秒）
-IDENTITY_TTL = 30.0
+IDENTITY_TTL = 60.0
 
 # 每个用户保留最近若干个外观特征
 MAX_FEATURES = 10
@@ -491,6 +491,7 @@ def main():
 
                 for ev in events:
                     gid = id_to_global.get(ev.get("track_id"))
+                    print(f"[行为事件] {ev['event_type']} track_id={ev.get('track_id')} gid={gid} persons={len(persons)}")
                     if gid is None:
                         continue   # 无法归因到具体用户，跳过（不推送）
                     post_event(

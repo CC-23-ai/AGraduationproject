@@ -33,7 +33,7 @@ const routes = [
   { path: '/cart', name: 'cart', component: Cart, meta: { role: 'admin' } },
   { path: '/orders', name: 'orders', component: Orders, meta: { role: 'admin' } },
   { path: '/users', name: 'users', component: Users, meta: { role: 'admin' } },
-  { path: '/bindings', name: 'bindings', component: BindIdentity, meta: { role: 'admin' } },
+  { path: '/bindings', name: 'bindings', component: BindIdentity, meta: { role: 'user' } },
   { path: '/cameras', name: 'cameras', component: Cameras, meta: { role: 'admin' } },
 ]
 

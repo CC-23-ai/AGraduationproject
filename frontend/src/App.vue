@@ -22,6 +22,9 @@
           <el-menu-item index="/my/orders">
             <el-icon><List /></el-icon>我的订单
           </el-menu-item>
+          <el-menu-item index="/bindings">
+            <el-icon><Connection /></el-icon>身份绑定
+          </el-menu-item>
           <el-menu-item index="/change-password">
             <el-icon><Lock /></el-icon>修改密码
           </el-menu-item>
@@ -46,9 +49,6 @@
           </el-menu-item>
           <el-menu-item index="/users">
             <el-icon><User /></el-icon>用户管理
-          </el-menu-item>
-          <el-menu-item index="/bindings">
-            <el-icon><Connection /></el-icon>身份绑定
           </el-menu-item>
           <el-menu-item index="/cameras">
             <el-icon><Monitor /></el-icon>摄像头状态

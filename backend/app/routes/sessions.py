@@ -96,6 +96,11 @@ def bind_identity(session_id):
 
     session = CustomerSession.query.get_or_404(session_id)
 
+    # 校验会话归属：用户只能绑定自己的会话
+    user_id = int(get_jwt_identity())
+    if session.user_id != user_id:
+        return jsonify({"error": "只能绑定自己的会话"}), 403
+
     # 释放该会话之前的活跃绑定（一个会话同时只绑一个全局号）
     for old in IdentityBinding.query.filter_by(
         session_id=session_id, status="active"
@@ -143,7 +148,7 @@ def list_bindings():
     """列出所有活跃绑定；绑定的视觉身份超过 30 秒没心跳则视为已失效。"""
     bindings = IdentityBinding.query.filter_by(status="active").all()
     now = datetime.utcnow()
-    since = now - timedelta(seconds=30)
+    since = now - timedelta(seconds=60)
     result = []
     for b in bindings:
         item = b.to_dict()
@@ -159,17 +164,19 @@ def list_bindings():
 @bp.get("/active")
 @jwt_required()
 def list_active_sessions():
-    """列出所有活跃会话（含用户名），供身份绑定页面选择目标。"""
+    """列出当前登录用户的活跃会话，供用户自助绑定身份。"""
     from app.models.user import User
+    user_id = int(get_jwt_identity())
+    user = User.query.get(user_id)
+    username = user.username if user else None
     sessions = (CustomerSession.query
-                .filter_by(status="active")
+                .filter_by(user_id=user_id, status="active")
                 .order_by(CustomerSession.id.desc())
                 .all())
     result = []
     for s in sessions:
-        user = User.query.get(s.user_id) if s.user_id else None
         result.append({
             **s.to_dict(),
-            "username": user.username if user else None,
+            "username": username,
         })
     return jsonify(result)

@@ -48,7 +48,7 @@ def receive_event():
                 visual_global_id=visual_global_id
             ).first()
             if (presence is not None and
-                    presence.last_seen >= datetime.utcnow() - timedelta(seconds=30)):
+                    presence.last_seen >= datetime.utcnow() - timedelta(seconds=60)):
                 session_id = binding.session_id
 
     if not session_id:
@@ -162,7 +162,7 @@ def report_identities():
 @bp.get("/identities")
 def list_identities():
     """查询最近活跃的全局身份（前端绑定页面展示），默认最近 30 秒。"""
-    since = datetime.utcnow() - timedelta(seconds=30)
+    since = datetime.utcnow() - timedelta(seconds=60)
     presences = (IdentityPresence.query
                  .filter(IdentityPresence.last_seen >= since)
                  .order_by(IdentityPresence.visual_global_id)
