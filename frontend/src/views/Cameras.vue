@@ -10,19 +10,25 @@
 
       <!-- 统计 -->
       <el-row :gutter="16" style="margin-bottom:20px">
-        <el-col :span="8">
+        <el-col :span="6">
           <el-card shadow="hover" class="stat-card">
             <div class="stat-num">{{ cameras.length }}</div>
             <div class="stat-label">摄像头总数</div>
           </el-card>
         </el-col>
-        <el-col :span="8">
+        <el-col :span="6">
           <el-card shadow="hover" class="stat-card">
             <div class="stat-num" style="color:#67c23a">{{ openCount }}</div>
             <div class="stat-label">已打开</div>
           </el-card>
         </el-col>
-        <el-col :span="8">
+        <el-col :span="6">
+          <el-card shadow="hover" class="stat-card">
+            <div class="stat-num" style="color:#909399">{{ offlineCount }}</div>
+            <div class="stat-label">离线</div>
+          </el-card>
+        </el-col>
+        <el-col :span="6">
           <el-card shadow="hover" class="stat-card">
             <div class="stat-num" style="color:#f56c6c">{{ failedCount }}</div>
             <div class="stat-label">打开失败</div>
@@ -39,9 +45,7 @@
         </el-table-column>
         <el-table-column label="状态" width="140">
           <template #default="{ row }">
-            <el-tag :type="row.status === 'open' ? 'success' : 'danger'">
-              {{ row.status === 'open' ? '已打开' : '打开失败' }}
-            </el-tag>
+            <el-tag :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="last_seen" label="最后上报时间" />
@@ -62,7 +66,15 @@ const loading = ref(false)
 let timer = null
 
 const openCount = computed(() => cameras.value.filter(c => c.status === 'open').length)
+const offlineCount = computed(() => cameras.value.filter(c => c.status === 'offline').length)
 const failedCount = computed(() => cameras.value.filter(c => c.status === 'failed').length)
+
+function statusText(status) {
+  return { open: '已打开', failed: '打开失败', offline: '离线' }[status] || status
+}
+function statusType(status) {
+  return { open: 'success', failed: 'danger', offline: 'info' }[status] || 'info'
+}
 
 async function load() {
   loading.value = true

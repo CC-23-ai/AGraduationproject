@@ -182,6 +182,17 @@ def report_cameras():
 
 @bp.get("/cameras")
 def list_cameras():
-    """查询所有摄像头状态（前端展示）。"""
+    """查询所有摄像头状态（前端展示）。
+
+    心跳超时：last_seen 超过 5 秒未更新，视为离线（offline）。
+    """
     cameras = CameraStatus.query.order_by(CameraStatus.camera_id).all()
-    return jsonify([c.to_dict() for c in cameras])
+    now = datetime.utcnow()
+    timeout = timedelta(seconds=5)
+    result = []
+    for c in cameras:
+        item = c.to_dict()
+        if c.last_seen and now - c.last_seen > timeout:
+            item["status"] = "offline"
+        result.append(item)
+    return jsonify(result)
