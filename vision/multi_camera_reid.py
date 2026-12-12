@@ -476,6 +476,28 @@ def main():
 
                 # ---------- 商品检测 + 行为分析 + 事件推送 ----------
                 _, products = detectors[camera_name].detect(frame)
+
+                # 过滤：商品框和行人框 IoU 过高，说明是把「人」误检成了商品
+                filtered_products = []
+                for p in products:
+                    px1, py1, px2, py2 = p["box"]
+                    overlap_person = False
+                    for per in persons:
+                        qx1, qy1, qx2, qy2 = per["box"]
+                        ix1, iy1 = max(px1, qx1), max(py1, qy1)
+                        ix2, iy2 = min(px2, qx2), min(py2, qy2)
+                        if ix2 > ix1 and iy2 > iy1:
+                            inter = (ix2 - ix1) * (iy2 - iy1)
+                            area_p = max(1, (px2 - px1) * (py2 - py1))
+                            area_q = max(1, (qx2 - qx1) * (qy2 - qy1))
+                            iou = inter / (area_p + area_q - inter)
+                            if iou > 0.5:
+                                overlap_person = True
+                                break
+                    if not overlap_person:
+                        filtered_products.append(p)
+                products = filtered_products
+
                 events = analyzers[camera_name].analyze(persons, products)
 
                 # 画商品框，让画面能直观看到检测结果
