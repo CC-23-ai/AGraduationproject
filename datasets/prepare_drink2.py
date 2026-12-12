@@ -54,17 +54,42 @@ def annotate(img_dir, label_dir):
     for f in fs:
         r = model(f, conf=0.25, verbose=False)[0]
         h, w = r.orig_shape[:2]
-        lines = []
+
+        # 先收集 person 框和 bottle 框
+        person_boxes = []
+        bottle_boxes = []
         if r.boxes is not None:
             for box in r.boxes:
-                if int(box.cls[0]) != BOTTLE_ID:
-                    continue
-                x1, y1, x2, y2 = box.xyxy[0].tolist()
-                cx = (x1 + x2) / 2 / w
-                cy = (y1 + y2) / 2 / h
-                bw = (x2 - x1) / w
-                bh = (y2 - y1) / h
-                lines.append("0 %.6f %.6f %.6f %.6f" % (cx, cy, bw, bh))
+                cls = int(box.cls[0])
+                xyxy = box.xyxy[0].tolist()
+                if cls == 0:            # person
+                    person_boxes.append(xyxy)
+                elif cls == BOTTLE_ID:  # bottle
+                    bottle_boxes.append(xyxy)
+
+        lines = []
+        for x1, y1, x2, y2 in bottle_boxes:
+            # 过滤：bottle 框和 person 框 IoU 过高，说明是把「人」误检成了 bottle
+            overlap_person = False
+            for px1, py1, px2, py2 in person_boxes:
+                ix1, iy1 = max(x1, px1), max(y1, py1)
+                ix2, iy2 = min(x2, px2), min(y2, py2)
+                if ix2 > ix1 and iy2 > iy1:
+                    inter = (ix2 - ix1) * (iy2 - iy1)
+                    area_b = max(1, (x2 - x1) * (y2 - y1))
+                    area_p = max(1, (px2 - px1) * (py2 - py1))
+                    iou = inter / (area_b + area_p - inter)
+                    if iou > 0.4:
+                        overlap_person = True
+                        break
+            if overlap_person:
+                continue
+            cx = (x1 + x2) / 2 / w
+            cy = (y1 + y2) / 2 / h
+            bw = (x2 - x1) / w
+            bh = (y2 - y1) / h
+            lines.append("0 %.6f %.6f %.6f %.6f" % (cx, cy, bw, bh))
+
         base = os.path.splitext(os.path.basename(f))[0]
         with open(os.path.join(label_dir, base + ".txt"), "w", encoding="utf-8") as fp:
             fp.write("\n".join(lines))
