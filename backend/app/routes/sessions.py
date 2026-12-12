@@ -1,10 +1,13 @@
 import uuid
+from datetime import datetime, timedelta
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app import db
 from app.models.session import CustomerSession
 from app.models.cart import Cart
 from app.models.identity_binding import IdentityBinding
+from app.models.identity_presence import IdentityPresence
 
 bp = Blueprint("sessions", __name__)
 
@@ -132,9 +135,20 @@ def unbind_identity(session_id):
 @bp.get("/bindings")
 @jwt_required()
 def list_bindings():
-    """列出所有活跃绑定（调试 / 前端展示用）。"""
+    """列出所有活跃绑定；绑定的视觉身份超过 30 秒没心跳则视为已失效。"""
     bindings = IdentityBinding.query.filter_by(status="active").all()
-    return jsonify([b.to_dict() for b in bindings])
+    now = datetime.utcnow()
+    since = now - timedelta(seconds=30)
+    result = []
+    for b in bindings:
+        item = b.to_dict()
+        presence = IdentityPresence.query.filter_by(
+            visual_global_id=b.visual_global_id
+        ).first()
+        if presence is None or presence.last_seen < since:
+            item["status"] = "released"   # 视觉侧已释放身份，绑定视为失效
+        result.append(item)
+    return jsonify(result)
 
 
 @bp.get("/active")

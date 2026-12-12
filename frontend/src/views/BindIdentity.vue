@@ -48,12 +48,21 @@
       <template #header><span>当前活跃绑定</span></template>
       <el-table :data="bindings" stripe v-loading="loading">
         <el-table-column prop="visual_global_id" label="全局号" width="160" />
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'active' ? 'success' : 'info'">
+              {{ row.status === 'active' ? '生效中' : '已失效' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="session_id" label="会话 ID" width="100" />
         <el-table-column prop="user_id" label="用户 ID" width="100" />
         <el-table-column prop="bound_at" label="绑定时间" />
         <el-table-column label="操作" width="100">
           <template #default="{ row }">
-            <el-button size="small" type="danger" plain @click="handleUnbind(row)">解绑</el-button>
+            <el-button size="small" type="danger" plain
+              :disabled="row.status !== 'active'"
+              @click="handleUnbind(row)">解绑</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -80,11 +89,11 @@ const bindForm = ref({ visual_global_id: '', session_id: null })
 let timer = null
 
 function isBound(gid) {
-  return bindings.value.some(b => b.visual_global_id === gid)
+  return bindings.value.some(b => b.visual_global_id === gid && b.status === 'active')
 }
 
 function bindingName(gid) {
-  const b = bindings.value.find(x => x.visual_global_id === gid)
+  const b = bindings.value.find(x => x.visual_global_id === gid && x.status === 'active')
   if (!b) return null
   const s = sessions.value.find(x => x.id === b.session_id)
   return s ? `${s.username || ''}（会话#${s.id}）` : `会话#${b.session_id}`

@@ -43,7 +43,13 @@ def receive_event():
             visual_global_id=visual_global_id, status="active"
         ).first()
         if binding:
-            session_id = binding.session_id
+            # 确认视觉身份还活跃（30 秒内有心跳），否则绑定已失效
+            presence = IdentityPresence.query.filter_by(
+                visual_global_id=visual_global_id
+            ).first()
+            if (presence is not None and
+                    presence.last_seen >= datetime.utcnow() - timedelta(seconds=30)):
+                session_id = binding.session_id
 
     if not session_id:
         return jsonify({
