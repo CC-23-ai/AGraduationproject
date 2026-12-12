@@ -9,6 +9,10 @@ import torch
 from ultralytics import YOLO
 from torchreid.utils import FeatureExtractor
 
+from detector import Detector
+from behavior_analyzer import BehaviorAnalyzer
+from event_client import post_event
+
 
 # =========================
 # 路径配置（自动定位，换电脑不用改）
@@ -209,6 +213,28 @@ def main():
         help="YOLO 推理尺寸"
     )
 
+    parser.add_argument(
+        "--product-conf",
+        type=float,
+        default=0.35,
+        help="商品检测置信度阈值"
+    )
+
+    parser.add_argument(
+        "--product-classes",
+        nargs="*",
+        type=int,
+        default=None,
+        help="商品类别 ID，微调模型时使用"
+    )
+
+    parser.add_argument(
+        "--session",
+        type=int,
+        default=None,
+        help="兜底会话 ID；未绑定到账号时事件归属该会话（可选）"
+    )
+
     args = parser.parse_args()
 
     # =============== 文件存在性检查 ===============
@@ -245,6 +271,21 @@ def main():
         model_path=args.reid_weights,
         device=device
     )
+
+    # 商品检测器与行为分析器（每路摄像头独立，货架配置在 BehaviorAnalyzer 内部加载）
+    detectors = {
+        camera_name: Detector(
+            model_path=args.model,
+            product_conf=args.product_conf,
+            product_classes=args.product_classes,
+        )
+        for camera_name in args.cameras
+    }
+
+    analyzers = {
+        camera_name: BehaviorAnalyzer()
+        for camera_name in args.cameras
+    }
 
     # =============== 打开视频源 ===============
     captures = {}
@@ -351,6 +392,7 @@ def main():
                     valid_indices.append(i)
 
                 # ---------- ReID 特征提取 ----------
+                persons = []   # 本帧行人：box + track_id + global_id
                 if crops:
                     with torch.no_grad():
                         features = extractor(crops)
@@ -376,6 +418,12 @@ def main():
                             int, boxes[detection_index]
                         )
 
+                        persons.append({
+                            "box": [x1, y1, x2, y2],
+                            "track_id": local_ids[detection_index],
+                            "global_id": global_id,
+                        })
+
                         cv2.rectangle(
                             annotated,
                             (x1, y1),
@@ -398,6 +446,28 @@ def main():
                             (0, 255, 0),
                             2
                         )
+
+                # ---------- 商品检测 + 行为分析 + 事件推送 ----------
+                _, products = detectors[camera_name].detect(frame)
+                events = analyzers[camera_name].analyze(persons, products)
+
+                # 局部 track_id → 全局号映射，用于事件归因
+                id_to_global = {p["track_id"]: p["global_id"] for p in persons}
+
+                for ev in events:
+                    gid = id_to_global.get(ev.get("track_id"))
+                    if gid is None:
+                        continue   # 无法归因到具体用户，跳过（不推送）
+                    post_event(
+                        session_id=args.session,
+                        camera_id=camera_name,
+                        track_id=ev.get("track_id"),
+                        product_name=ev["product_name"],
+                        event_type=ev["event_type"],
+                        confidence=ev["confidence"],
+                        event_status=ev["event_status"],
+                        visual_global_id=gid,
+                    )
 
                 # ---------- 画面上叠加摄像头信息 ----------
                 cv2.putText(

@@ -1,9 +1,10 @@
 import uuid
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from app import db
 from app.models.session import CustomerSession
 from app.models.cart import Cart
+from app.models.identity_binding import IdentityBinding
 
 bp = Blueprint("sessions", __name__)
 
@@ -79,3 +80,58 @@ def get_session_cart(session_id):
         "items": [i.to_dict() for i in cart.items],
         "total": float(sum(i.subtotal for i in cart.items)),
     })
+
+
+@bp.post("/<int:session_id>/bind")
+@jwt_required()
+def bind_identity(session_id):
+    """把视觉 ReID 全局号（如 User_001）绑定到某个会话（账号）。"""
+    data = request.get_json()
+    visual_global_id = (data.get("visual_global_id") or "").strip()
+    if not visual_global_id:
+        return jsonify({"error": "缺少 visual_global_id"}), 400
+
+    session = CustomerSession.query.get_or_404(session_id)
+
+    # 一个全局号同一时刻只绑一个会话
+    for old in IdentityBinding.query.filter_by(
+        visual_global_id=visual_global_id, status="active"
+    ).all():
+        old.status = "released"
+
+    # 一个会话同一时刻只绑一个全局号
+    for old in IdentityBinding.query.filter_by(
+        session_id=session_id, status="active"
+    ).all():
+        old.status = "released"
+
+    binding = IdentityBinding(
+        visual_global_id=visual_global_id,
+        session_id=session.id,
+        user_id=session.user_id,
+        status="active",
+    )
+    db.session.add(binding)
+    db.session.commit()
+    return jsonify(binding.to_dict()), 201
+
+
+@bp.delete("/<int:session_id>/bind")
+@jwt_required()
+def unbind_identity(session_id):
+    """解绑某会话的视觉身份。"""
+    bindings = IdentityBinding.query.filter_by(
+        session_id=session_id, status="active"
+    ).all()
+    for b in bindings:
+        b.status = "released"
+    db.session.commit()
+    return jsonify({"message": "ok"})
+
+
+@bp.get("/bindings")
+@jwt_required()
+def list_bindings():
+    """列出所有活跃绑定（调试 / 前端展示用）。"""
+    bindings = IdentityBinding.query.filter_by(status="active").all()
+    return jsonify([b.to_dict() for b in bindings])

@@ -47,6 +47,7 @@ def create_app():
         from app.models import event as _event
         from app.models import cart as _cart
         from app.models import order as _order
+        from app.models.identity_binding import IdentityBinding
         db.create_all()
         if User.query.filter_by(role="admin").count() == 0:
             admin = User(username="admin", role="admin")

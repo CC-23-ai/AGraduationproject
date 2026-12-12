@@ -3,6 +3,7 @@ from app import db
 from app.models.event import BehaviorEvent
 from app.models.cart import Cart, CartItem
 from app.models.product import Product
+from app.models.identity_binding import IdentityBinding
 
 bp = Blueprint("vision", __name__)
 
@@ -24,13 +25,32 @@ def receive_event():
     event_status:
       - pending    不确定，不计费
       - confirmed  直接确认，更新购物车
+
+    会话归属（方案 B）：
+      - 优先使用 visual_global_id（视觉 ReID 全局号）查 identity_bindings 得到 session_id；
+      - 找不到绑定或未提供时，退回直接用请求里的 session_id。
     """
     data = request.get_json()
+    session_id = data.get("session_id")
+    visual_global_id = data.get("visual_global_id")
+
+    if not session_id and visual_global_id:
+        binding = IdentityBinding.query.filter_by(
+            visual_global_id=visual_global_id, status="active"
+        ).first()
+        if binding:
+            session_id = binding.session_id
+
+    if not session_id:
+        return jsonify({
+            "error": "无法确定会话归属：缺少 session_id，且 visual_global_id 未绑定"
+        }), 400
 
     event = BehaviorEvent(
-        session_id=data.get("session_id"),
+        session_id=session_id,
         camera_id=data.get("camera_id"),
         track_id=data.get("track_id"),
+        visual_global_id=visual_global_id,
         product_id=data.get("product_id"),
         event_type=data.get("event_type"),   # pickup / return
         confidence=data.get("confidence", 0.0),

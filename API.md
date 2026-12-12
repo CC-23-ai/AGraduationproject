@@ -219,6 +219,39 @@
 }
 ```
 
+### 3.6 绑定视觉身份 🔒 `POST /api/sessions/<session_id>/bind`
+
+把视觉 ReID 全局号（如 `User_001`）绑定到某个会话（账号）。**方案 B 的核心接口。**
+
+请求体：
+
+```json
+{ "visual_global_id": "User_001" }
+```
+
+响应 `201`：
+
+```json
+{
+  "id": 1,
+  "visual_global_id": "User_001",
+  "session_id": 1,
+  "user_id": 2,
+  "status": "active",
+  "bound_at": "2026-12-12T00:00:00"
+}
+```
+
+说明：一个全局号同一时刻只绑一个会话，重复绑定会自动释放旧绑定。
+
+### 3.7 解绑视觉身份 🔒 `DELETE /api/sessions/<session_id>/bind`
+
+响应 `200`：`{ "message": "ok" }`
+
+### 3.8 列出活跃绑定 🔒 `GET /api/sessions/bindings`
+
+响应 `200`：绑定对象数组（`IdentityBinding`）。
+
 ---
 
 ## 4. 购物车 `/api/cart`
@@ -316,6 +349,7 @@
 ```json
 {
   "session_id": 1,
+  "visual_global_id": "User_001",
   "camera_id": "cam0",
   "track_id": "1",
   "product_id": 1,
@@ -328,6 +362,8 @@
 - `event_type`：`pickup`（拿取）/ `return`（放回）
 - `event_status`：`pending`（待确认）/ `confirmed`（直接确认，更新购物车）
 - `confidence`、`event_status` 可省略，默认分别为 `0.0`、`pending`
+
+会话归属（方案 B）：优先用 `visual_global_id` 查 `identity_bindings` 得到 `session_id`；未绑定或未提供时退回 `session_id`。两者都缺失则返回 `400`。
 
 响应 `201`：事件对象。当 `event_status="confirmed"` 时，后端会同步更新购物车。
 
@@ -355,6 +391,7 @@
 | CartItem | `id, product_id, product_name, quantity, unit_price, subtotal` |
 | Order | `id, order_no, session_id, total_amount, order_status, created_at, items[]` |
 | OrderItem | `product_id, product_name, quantity, unit_price, subtotal` |
-| BehaviorEvent | `id, session_id, camera_id, track_id, product_id, event_type, confidence, event_status, created_at` |
+| BehaviorEvent | `id, session_id, camera_id, track_id, visual_global_id, product_id, event_type, confidence, event_status, created_at` |
+| IdentityBinding | `id, visual_global_id, session_id, user_id, status, bound_at` |
 
 > 金额字段（`price` / `unit_price` / `subtotal` / `total_amount`）在数据库中为 `DECIMAL(10,2)`，接口返回时转为数字（单位：元）。
