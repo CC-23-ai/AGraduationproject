@@ -80,30 +80,56 @@ npm run dev                 # 启动，默认端口 5173，/api 自动代理到 
 
 ### 4. 视觉模块
 
+- 货架标定：双击 `label-shelf（货架标定）.bat`（用摄像头实时画面标定，拖框 → 回车 → s 保存）
+- 一键启动：双击 `start-all（一键启动）.bat`（后端 + 前端 + 视觉一起启动）
+
+或手动运行：
+
 ```bash
 cd vision
 
-# 标定货架区域（鼠标拖拽画框，按 s 保存）
-python shelf_labeler.py --video your_video.mp4
+# 标定货架区域（--camera 0 用摄像头实时画面，标定和检测必须同一场景）
+python shelf_labeler.py --camera 0
 
-# 启动主流程（连接摄像头，推送事件到后端）
-python main.py --source 0 --session 1
+# 启动视觉模块（行人用 yolov8n.pt，商品用训练好的 best.pt）
+python multi_camera_reid.py --product-model models/best.pt --product-classes 0 --cameras 0
 ```
 
 ## 商品模型训练
 
-```bash
-# 1. 录制商品视频后抽帧
-python vision/extract_frames.py --video coke.mp4 --out datasets/raw/coke --every 5
+### 一键训练（推荐）
 
-# 2. 在 Roboflow 标注并导出 YOLO 格式
+双击根目录的 `train-drink（商品训练）.bat`，自动完成：摄像头采集 → 自动预标注 → 训练 → 复制权重。
 
-# 3. 训练
-yolo train data=datasets/data.yaml model=yolov8n.pt epochs=50 imgsz=640
+### 训练完的位置
 
-# 4. 使用自定义模型
-python vision/main.py --source 0 --model runs/detect/train/weights/best.pt --product-classes 0 1 2
+| 位置 | 说明 |
+|------|------|
+| `runs/detect/<name>/weights/best.pt` | 训练原始输出，`<name>` 是训练目录名（默认 `drink2`） |
+| `vision/models/best.pt` | 脚本自动复制到这里，**视觉模块实际使用这个文件** |
+
+### 商品命名怎么改（两个地方）
+
+**1. 商品类别名（检测出的名字）** → 编辑 `datasets/data.yaml`：
+
+```yaml
+names:
+  0: 统一柚见倾心   # 改成你的商品名，必须和后端「商品管理」里的 name 完全一致
 ```
+
+**2. 训练输出目录名** → 编辑 `train-drink（商品训练）.bat` 里第 21 行的 `name='drink2'`：
+
+```bat
+name='cola'   # 改成商品英文名，输出目录变成 runs/detect/cola/
+```
+
+### 训练一个新商品的步骤
+
+1. 改 `datasets/data.yaml` 的 `names` 为商品名（如 `可乐`）
+2. 改 `train-drink（商品训练）.bat` 的 `name=` 为英文目录名（如 `cola`）
+3. 后端「商品管理」添加同名商品（`name` 填 `可乐`，价格填好）
+4. 双击 `train-drink（商品训练）.bat`，摄像头采集商品 → 自动训练
+5. 训练完用 `--product-model models/best.pt --product-classes 0` 跑视觉检测
 
 ## API 接口
 
