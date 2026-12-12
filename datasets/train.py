@@ -40,3 +40,8 @@ if os.path.isfile(src):
     print("已复制 best.pt 到", dst)
 else:
     print("未找到训练产物：", src)
+
+# 保存已训练的商品名（供前端「商品管理」页显示）
+with open(os.path.join("datasets", "trained_name.txt"), "w", encoding="utf-8") as f:
+    f.write(product_name)
+print("已训练商品名：", product_name)

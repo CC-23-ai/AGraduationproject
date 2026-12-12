@@ -11,6 +11,11 @@
           保存后，双击「train-drink（商品训练）.bat」会自动用这个名字训练，无需改代码
         </span>
       </div>
+      <div style="margin-top:10px;color:#666">
+        已训练商品名：
+        <el-tag v-if="trainedName" type="success">{{ trainedName }}</el-tag>
+        <span v-else style="color:#999">暂无（还没训练过）</span>
+      </div>
     </el-card>
 
     <el-card shadow="never">
@@ -65,7 +70,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getProducts, createProduct, getTrainName, setTrainName } from '../api/index.js'
+import { getProducts, createProduct, getTrainName, setTrainName, getTrainedName } from '../api/index.js'
 import { ElMessage } from 'element-plus'
 
 const products = ref([])
@@ -73,6 +78,7 @@ const loading = ref(false)
 const dialogVisible = ref(false)
 const form = ref({ product_code: '', name: '', category: '', price: 0 })
 const trainName = ref('')
+const trainedName = ref('')
 
 async function load() {
   loading.value = true
@@ -88,6 +94,13 @@ async function loadTrainName() {
   try {
     const res = await getTrainName()
     trainName.value = res.data.name
+  } catch {}
+}
+
+async function loadTrainedName() {
+  try {
+    const res = await getTrainedName()
+    trainedName.value = res.data.name
   } catch {}
 }
 
@@ -119,5 +132,6 @@ async function handleCreate() {
 onMounted(() => {
   load()
   loadTrainName()
+  loadTrainedName()
 })
 </script>

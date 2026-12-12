@@ -12,11 +12,22 @@ bp = Blueprint("products", __name__)
 _TRAIN_NAME_FILE = os.path.abspath(os.path.join(
     os.path.dirname(__file__), "..", "..", "..", "datasets", "product_name.txt"
 ))
+# 已训练完成的商品名（训练脚本训练后写入）
+_TRAINED_NAME_FILE = os.path.abspath(os.path.join(
+    os.path.dirname(__file__), "..", "..", "..", "datasets", "trained_name.txt"
+))
 
 
 def _read_train_name():
     if os.path.isfile(_TRAIN_NAME_FILE):
         with open(_TRAIN_NAME_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    return ""
+
+
+def _read_trained_name():
+    if os.path.isfile(_TRAINED_NAME_FILE):
+        with open(_TRAINED_NAME_FILE, "r", encoding="utf-8") as f:
             return f.read().strip()
     return ""
 
@@ -68,3 +79,10 @@ def set_train_name():
     with open(_TRAIN_NAME_FILE, "w", encoding="utf-8") as f:
         f.write(name)
     return jsonify({"message": "ok", "name": name})
+
+
+@bp.get("/trained-name")
+@admin_required
+def get_trained_name():
+    """读取已训练完成的商品名（训练脚本训练后写入）。"""
+    return jsonify({"name": _read_trained_name()})
