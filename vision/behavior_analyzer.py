@@ -134,21 +134,27 @@ class BehaviorAnalyzer:
         return events
 
     def _nearest_person(self, persons, box):
-        """找与商品框最近接触的顾客 track_id。"""
+        """找与商品框最近的人：重叠越大越优先，重叠相同时取距离最近的。
+
+        不再用固定距离阈值（原来 dist<80 会导致拿取瞬间商品还没贴到人时
+        track_id=None，事件被跳过）。只要有行人，就返回一个 track_id。
+        """
+        if not persons:
+            return None
+        cx, cy = center(box)
         best_id = None
-        best_ratio = NEAR_RATIO
+        best_overlap = -1.0
+        best_dist = float("inf")
+
         for per in persons:
             ratio = box_overlap_ratio(per["box"], box)
-            # 没有直接重叠时，用最近距离兜底
-            if ratio <= 0:
-                cx, cy = center(box)
-                px1, py1, px2, py2 = per["box"]
-                dx = max(px1 - cx, 0, cx - px2)
-                dy = max(py1 - cy, 0, cy - py2)
-                dist = (dx * dx + dy * dy) ** 0.5
-                if dist < 80:
-                    ratio = NEAR_RATIO  # 视为接近
-            if ratio > best_ratio:
-                best_ratio = ratio
+            px1, py1, px2, py2 = per["box"]
+            pcx, pcy = (px1 + px2) // 2, (py1 + py2) // 2
+            dist = ((pcx - cx) ** 2 + (pcy - cy) ** 2) ** 0.5
+
+            if ratio > best_overlap or (ratio == best_overlap and dist < best_dist):
+                best_overlap = ratio
+                best_dist = dist
                 best_id = per.get("track_id")
+
         return best_id

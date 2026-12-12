@@ -41,6 +41,8 @@ def create_order():
         ))
 
     cart.status = "checked_out"
+    # 结账后自动创建新的购物车，方便同一会话继续购物
+    db.session.add(Cart(session_id=cart.session_id, status="open"))
     db.session.commit()
     return jsonify(order.to_dict()), 201
 
