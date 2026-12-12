@@ -40,8 +40,8 @@ REID_WEIGHTS = os.path.join(
 # 外观相似度阈值：需要根据真实摄像头画面调试
 REID_THRESHOLD = 0.75
 
-# 只有在另一台摄像头近期也看到该用户时，才优先考虑跨摄像头合并
-CROSS_CAMERA_WINDOW = 2.0
+# 同屏保护：候选身份在「同一摄像头」最近该时长内出现过，视为仍在同屏，不允许合并
+SAME_CAMERA_PROTECT = 2.0
 
 # 用户轨迹多长时间未出现后，从匹配库中删除（秒）
 IDENTITY_TTL = 30.0
@@ -101,28 +101,19 @@ class GlobalIdentityManager:
         best_id = None
         best_similarity = -1.0
 
-        # 搜索近期在其他摄像头出现过的身份
+        # 搜索可匹配的历史身份
         for candidate_id, identity in self.identities.items():
 
-            # 不能把同一摄像头中的两个不同轨迹直接合并成同一个用户
+            # 同屏保护：候选身份最近还在同一摄像头出现，说明是画面里的另一个人，跳过不合并
             same_camera_recent = (
                 now - identity["camera_seen"].get(camera, -1e9)
-                < CROSS_CAMERA_WINDOW
+                < SAME_CAMERA_PROTECT
             )
 
             if same_camera_recent:
                 continue
 
-            # 重叠视野场景：优先匹配近期在其他摄像头出现的用户
-            other_camera_recent = any(
-                cam != camera
-                and now - seen_time < CROSS_CAMERA_WINDOW
-                for cam, seen_time in identity["camera_seen"].items()
-            )
-
-            if not other_camera_recent:
-                continue
-
+            # 其余情况（离开当前摄像头足够久，或出现在其他摄像头）都允许外观匹配
             # 对历史外观特征取平均相似度，降低单帧噪声
             similarities = [
                 float(np.dot(feature, old_feature))
