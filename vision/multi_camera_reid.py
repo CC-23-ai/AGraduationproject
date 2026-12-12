@@ -225,7 +225,7 @@ def main():
     parser.add_argument(
         "--product-conf",
         type=float,
-        default=0.6,
+        default=0.35,
         help="商品检测置信度阈值"
     )
 
