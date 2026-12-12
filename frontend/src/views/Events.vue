@@ -49,18 +49,18 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { getEvents, confirmEvent } from '../api/index.js'
 import { ElMessage } from 'element-plus'
 
 const events = ref([])
 const loading = ref(false)
-const sessionId = ref(1)
+const sessionId = ref('')  // 空 = 查询全部事件
 
 async function load() {
   loading.value = true
   try {
-    const res = await getEvents(sessionId.value)
+    const res = await getEvents(sessionId.value || undefined)
     events.value = res.data
   } catch (e) {
     ElMessage.error('加载失败')
@@ -68,6 +68,8 @@ async function load() {
     loading.value = false
   }
 }
+
+onMounted(load)
 
 async function handleConfirm(id, action) {
   try {
