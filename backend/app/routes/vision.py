@@ -19,7 +19,22 @@ def list_events():
     if session_id:
         q = q.filter_by(session_id=session_id)
     events = q.order_by(BehaviorEvent.created_at.desc()).limit(100).all()
-    return jsonify([e.to_dict() for e in events])
+
+    # 附加账号名（session -> user）
+    from app.models.session import CustomerSession
+    from app.models.user import User
+    result = []
+    for e in events:
+        item = e.to_dict()
+        item["username"] = None
+        if e.session_id:
+            s = CustomerSession.query.get(e.session_id)
+            if s and s.user_id:
+                u = User.query.get(s.user_id)
+                if u:
+                    item["username"] = u.username
+        result.append(item)
+    return jsonify(result)
 
 
 @bp.post("/events")

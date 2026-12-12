@@ -20,8 +20,13 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="product_id" label="商品 ID" width="90" />
-        <el-table-column prop="track_id" label="轨迹 ID" width="90" />
+        <el-table-column prop="product_name" label="商品" width="110">
+          <template #default="{ row }">{{ row.product_name || row.product_id }}</template>
+        </el-table-column>
+        <el-table-column prop="visual_global_id" label="视觉全局号" width="120" />
+        <el-table-column prop="username" label="账号" width="100">
+          <template #default="{ row }">{{ row.username || '-' }}</template>
+        </el-table-column>
         <el-table-column prop="confidence" label="置信度" width="90">
           <template #default="{ row }">{{ row.confidence?.toFixed(2) }}</template>
         </el-table-column>
