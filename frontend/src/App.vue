@@ -78,12 +78,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { HomeFilled, Goods, VideoCamera, ShoppingCart, List, User, Lock, Connection, Monitor } from '@element-plus/icons-vue'
 
 const router = useRouter()
+const route = useRoute()
 
+// 依赖 route.path：登录/退出会触发路由变化，从而重新读取 localStorage，避免缓存旧角色
 const currentUser = computed(() => {
+  route.path
   try { return JSON.parse(localStorage.getItem('user') || 'null') } catch { return null }
 })
 
