@@ -187,7 +187,13 @@ def main():
     parser.add_argument(
         "--model",
         default=YOLO_MODEL,
-        help="YOLO 模型路径"
+        help="行人检测模型路径（默认 yolov8n.pt，检测 person）"
+    )
+
+    parser.add_argument(
+        "--product-model",
+        default=None,
+        help="商品检测模型路径（如 best.pt），默认同 --model"
     )
 
     parser.add_argument(
@@ -254,7 +260,8 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     print("=" * 60)
     print(f"当前设备：{device}")
-    print(f"YOLO 模型：{args.model}")
+    print(f"行人模型：{args.model}")
+    print(f"商品模型：{args.product_model or args.model}")
     print(f"跟踪器  ：{args.tracker}")
     print(f"ReID 权重：{args.reid_weights}")
     print(f"摄像头  ：{args.cameras}")
@@ -276,9 +283,10 @@ def main():
     )
 
     # 商品检测器与行为分析器（每路摄像头独立，货架配置在 BehaviorAnalyzer 内部加载）
+    product_model = args.product_model or args.model
     detectors = {
         camera_name: Detector(
-            model_path=args.model,
+            model_path=product_model,
             product_conf=args.product_conf,
             product_classes=args.product_classes,
         )
