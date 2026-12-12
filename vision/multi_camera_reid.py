@@ -478,6 +478,14 @@ def main():
                 _, products = detectors[camera_name].detect(frame)
                 events = analyzers[camera_name].analyze(persons, products)
 
+                # 画商品框，让画面能直观看到检测结果
+                for p in products:
+                    x1, y1, x2, y2 = p["box"]
+                    label = "%s %.2f" % (p["name"], p["conf"])
+                    cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 128, 255), 2)
+                    cv2.putText(annotated, label, (x1, max(20, y1 - 6)),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 128, 255), 2)
+
                 # 局部 track_id → 全局号映射，用于事件归因
                 id_to_global = {p["track_id"]: p["global_id"] for p in persons}
 
