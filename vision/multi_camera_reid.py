@@ -23,7 +23,7 @@ _default_tracker = os.path.join(BASE_DIR, "botsort.yaml")
 TRACKER_PATH = _custom_tracker if os.path.isfile(_custom_tracker) else _default_tracker
 
 REID_WEIGHTS = os.path.join(
-    BASE_DIR,
+    os.path.dirname(BASE_DIR),
     "reid_weights",
     "osnet_x1_0_msmt17_combineall_256x128_amsgrad_ep150_stp60_lr0.0015_"
     "b64_fb10_softmax_labelsmooth_flip_jitter.pth",

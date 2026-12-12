@@ -64,6 +64,12 @@ python run.py               # 启动，默认端口 5000
 
 ### 3. 前端
 
+前端代码位于项目根目录下的 `frontend/` 目录（Vue 3 + Vite + Element Plus）。
+
+- 页面入口：`frontend/index.html`（实际加载 `src/main.js`）
+- 主要目录：`src/api/`（后端接口封装）、`src/router/`（路由）、`src/views/`（页面）、`src/utils/`（工具）
+- 后端代理：`frontend/vite.config.js` 把 `/api` 转发到 `http://127.0.0.1:5000`
+
 ```bash
 cd frontend
 npm install
