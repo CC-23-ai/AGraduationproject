@@ -289,6 +289,7 @@ def main():
             model_path=product_model,
             product_conf=args.product_conf,
             product_classes=args.product_classes,
+            person_classes=[],  # 商品模型没有 person 类别，禁用 person 检测，避免商品被误判成 person
         )
         for camera_name in args.cameras
     }
