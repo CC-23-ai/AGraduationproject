@@ -89,7 +89,8 @@ def main():
 
     print("\n操作说明：")
     print("  拖拽鼠标：绘制矩形区域")
-    print("  s：保存配置")
+    print("  回车(Enter)：确认当前矩形（自动命名为 货架1/货架2...）")
+    print("  s：保存配置到 shelf_config.json")
     print("  r：撤销最后一个区域")
     print("  q：退出\n")
 
@@ -126,18 +127,17 @@ def main():
                 del shelves[last]
                 print("已删除：", last)
 
-        elif key == 13:  # 回车：确认当前矩形
+        elif key == 13:  # 回车：确认当前矩形（自动命名为 货架1/货架2...）
             if end_x and end_y and abs(end_x - start_x) > 10:
-                name = input("输入货架名称（如 1号货架）：").strip()
-                if name:
-                    shelves[name] = [
-                        min(start_x, end_x),
-                        min(start_y, end_y),
-                        max(start_x, end_x),
-                        max(start_y, end_y),
-                    ]
-                    print("已添加：%s → %s" % (name, shelves[name]))
-                    end_x = end_y = 0
+                name = "货架%d" % (len(shelves) + 1)
+                shelves[name] = [
+                    min(start_x, end_x),
+                    min(start_y, end_y),
+                    max(start_x, end_x),
+                    max(start_y, end_y),
+                ]
+                print("已添加：%s -> %s" % (name, shelves[name]))
+                end_x = end_y = 0
 
     cv2.destroyAllWindows()
 
