@@ -41,7 +41,7 @@ REID_WEIGHTS = os.path.join(
 REID_THRESHOLD = 0.60
 
 # 同屏保护：候选身份在「同一摄像头」最近该时长内出现过，视为仍在同屏，不允许合并
-SAME_CAMERA_PROTECT = 1.0
+SAME_CAMERA_PROTECT = 0.5
 
 # 用户轨迹多长时间未出现后，从匹配库中删除（秒）
 IDENTITY_TTL = 30.0
@@ -112,12 +112,12 @@ class GlobalIdentityManager:
                 continue
 
             # 其余情况（离开当前摄像头足够久，或出现在其他摄像头）都允许外观匹配
-            # 对历史外观特征取平均相似度，降低单帧噪声
+            # 取「最大相似度」：历史特征里只要有一个和当前接近，就认为是同一个人
             similarities = [
                 float(np.dot(feature, old_feature))
                 for old_feature in identity["features"]
             ]
-            similarity = float(np.mean(similarities))
+            similarity = float(max(similarities)) if similarities else -1.0
             debug.append(f"    {candidate_id}: 离开{gone:.1f}s，相似度={similarity:.3f}")
 
             if similarity > best_similarity:
