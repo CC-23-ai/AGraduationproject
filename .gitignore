@@ -21,11 +21,15 @@ Envs/
 *.onnx
 *.weights
 
-# ── 数据集 ──
+# ── 训练产物 ──
+runs/
+
+# ── 数据集 / 视频 ──
 datasets/
 data/raw/
 data/images/
 *.zip
+*.mp4
 
 # ── Node / 前端 ──
 node_modules/
