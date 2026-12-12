@@ -99,37 +99,37 @@ python multi_camera_reid.py --product-model models/best.pt --product-classes 0 -
 
 ### 一键训练（推荐）
 
-双击根目录的 `train-drink（商品训练）.bat`，自动完成：摄像头采集 → 自动预标注 → 训练 → 复制权重。
+1. 前端「商品管理」页顶部，输入**训练商品名**（如「可乐」），点保存
+2. 双击根目录的 `train-drink（商品训练）.bat`，自动完成：摄像头采集 → 自动预标注 → 训练 → 复制权重
+
+### 训练前照片位置
+
+| 位置 | 说明 |
+|------|------|
+| `datasets/raw/drink2/` | 摄像头采集的原始训练照片 |
 
 ### 训练完的位置
 
 | 位置 | 说明 |
 |------|------|
-| `runs/detect/<name>/weights/best.pt` | 训练原始输出，`<name>` 是训练目录名（默认 `drink2`） |
+| `runs/detect/<商品名>/weights/best.pt` | 训练原始输出，目录名自动用商品名 |
 | `vision/models/best.pt` | 脚本自动复制到这里，**视觉模块实际使用这个文件** |
 
-### 商品命名怎么改（两个地方）
+### 训练商品名怎么改
 
-**1. 商品类别名（检测出的名字）** → 编辑 `datasets/data.yaml`：
+在**前端「商品管理」页顶部**输入商品名并保存（无需改代码文件）。保存后：
 
-```yaml
-names:
-  0: 统一柚见倾心   # 改成你的商品名，必须和后端「商品管理」里的 name 完全一致
-```
+- 自动生成 `datasets/data.yaml` 的 `names`（检测出的类别名）
+- 训练输出目录自动用商品名（如 `runs/detect/可乐/`）
 
-**2. 训练输出目录名** → 编辑 `train-drink（商品训练）.bat` 里第 21 行的 `name='drink2'`：
-
-```bat
-name='cola'   # 改成商品英文名，输出目录变成 runs/detect/cola/
-```
+⚠️ 商品名必须和后端「商品管理」里添加的商品 `name` 完全一致，否则检测出来对不上、计不了费。
 
 ### 训练一个新商品的步骤
 
-1. 改 `datasets/data.yaml` 的 `names` 为商品名（如 `可乐`）
-2. 改 `train-drink（商品训练）.bat` 的 `name=` 为英文目录名（如 `cola`）
-3. 后端「商品管理」添加同名商品（`name` 填 `可乐`，价格填好）
-4. 双击 `train-drink（商品训练）.bat`，摄像头采集商品 → 自动训练
-5. 训练完用 `--product-model models/best.pt --product-classes 0` 跑视觉检测
+1. 前端「商品管理」→ 顶部输入训练商品名（如「可乐」）→ 保存
+2. 前端「商品管理」→「新增商品」，`name` 填「可乐」、价格填好
+3. 双击 `train-drink（商品训练）.bat`，摄像头采集商品 → 自动训练
+4. 训练完用 `--product-model models/best.pt --product-classes 0` 跑视觉检测
 
 ## API 接口
 
