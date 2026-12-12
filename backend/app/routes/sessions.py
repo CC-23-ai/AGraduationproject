@@ -96,25 +96,30 @@ def bind_identity(session_id):
 
     session = CustomerSession.query.get_or_404(session_id)
 
-    # 一个全局号同一时刻只绑一个会话
-    for old in IdentityBinding.query.filter_by(
-        visual_global_id=visual_global_id, status="active"
-    ).all():
-        old.status = "released"
-
-    # 一个会话同一时刻只绑一个全局号
+    # 释放该会话之前的活跃绑定（一个会话同时只绑一个全局号）
     for old in IdentityBinding.query.filter_by(
         session_id=session_id, status="active"
     ).all():
         old.status = "released"
 
-    binding = IdentityBinding(
-        visual_global_id=visual_global_id,
-        session_id=session.id,
-        user_id=session.user_id,
-        status="active",
-    )
-    db.session.add(binding)
+    # 复用该全局号已有的记录（visual_global_id 唯一，直接 insert 会撞约束）
+    binding = IdentityBinding.query.filter_by(
+        visual_global_id=visual_global_id
+    ).first()
+    if binding:
+        binding.session_id = session.id
+        binding.user_id = session.user_id
+        binding.status = "active"
+        binding.bound_at = datetime.utcnow()
+    else:
+        binding = IdentityBinding(
+            visual_global_id=visual_global_id,
+            session_id=session.id,
+            user_id=session.user_id,
+            status="active",
+        )
+        db.session.add(binding)
+
     db.session.commit()
     return jsonify(binding.to_dict()), 201
 
