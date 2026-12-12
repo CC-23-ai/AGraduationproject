@@ -36,6 +36,13 @@
 
 ## 快速开始
 
+> 💡 **一键启动（推荐）**：项目根目录有三个双击即用的启动器：
+> - `start-all（一键启动）.bat`：启动 后端 + 前端 + 视觉模块
+> - `train-drink（商品训练）.bat`：训练商品模型
+> - `label-shelf（货架标定）.bat`：标定货架区域
+>
+> 下面「1~4」是手动启动的详细步骤（首次配置环境时需要，之后用启动器即可）。
+
 ### 1. 数据库
 
 ```bash
@@ -133,16 +140,25 @@ python multi_camera_reid.py --product-model models/best.pt --product-classes 0 -
 
 ## API 接口
 
+> 完整接口文档见 [API.md](./API.md)
+
 | 方法 | 路径 | 说明 |
 |------|------|------|
 | GET  | /api/products/ | 商品列表 |
 | POST | /api/products/ | 新增商品 |
+| DELETE | /api/products/{id} | 移除商品（下架） |
+| GET/POST | /api/products/train-name | 训练商品名（配置/读取） |
+| GET  | /api/products/trained-name | 已训练商品名 |
 | POST | /api/sessions/ | 创建顾客会话 |
 | GET  | /api/sessions/{id}/cart | 查询购物清单 |
+| POST | /api/sessions/{id}/bind | 绑定视觉身份 |
+| GET  | /api/sessions/bindings | 活跃绑定列表 |
 | POST | /api/cart/items | 加入购物车 |
 | DELETE | /api/cart/items/{id} | 移除购物车商品 |
 | POST | /api/vision/events | 视觉模块推送行为事件 |
 | GET  | /api/vision/events | 查询行为事件 |
 | POST | /api/vision/events/{id}/confirm | 确认或撤销事件 |
+| GET  | /api/vision/identities | 当前活跃身份 |
+| GET  | /api/vision/cameras | 摄像头状态 |
 | POST | /api/orders/ | 生成订单 |
 | GET  | /api/orders/{order_no} | 查询订单 |

@@ -155,6 +155,35 @@
 
 响应 `201`：商品对象。
 
+### 2.4 移除商品（下架）🔐 `DELETE /api/products/<product_id>`
+
+软删除，商品 `status` 改为 `inactive`，不再出现在列表（保留订单/购物车关联）。
+
+响应 `200`：`{ "message": "ok" }`
+
+### 2.5 训练商品名 🔐 `GET/POST /api/products/train-name`
+
+- `GET`：读取当前配置的训练商品名（下次训练会用这个名字）
+- `POST`：设置训练商品名，保存到 `datasets/product_name.txt`，训练脚本据此自动生成 `data.yaml`
+
+POST 请求体：
+
+```json
+{ "name": "可乐" }
+```
+
+响应 `200`：`{ "message": "ok", "name": "可乐" }`
+
+### 2.6 已训练商品名 🔐 `GET /api/products/trained-name`
+
+读取当前已训练好的模型（`vision/models/best.pt`）对应的商品名。
+
+响应 `200`：
+
+```json
+{ "name": "统一柚见倾心" }
+```
+
 ---
 
 ## 3. 会话 `/api/sessions`
