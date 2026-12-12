@@ -38,7 +38,7 @@ REID_WEIGHTS = os.path.join(
 # ReID 参数配置
 # =========================
 # 外观相似度阈值：需要根据真实摄像头画面调试
-REID_THRESHOLD = 0.60
+REID_THRESHOLD = 0.50
 
 # 同屏保护：候选身份在「同一摄像头」最近该时长内出现过，视为仍在同屏，不允许合并
 SAME_CAMERA_PROTECT = 0.5
