@@ -38,10 +38,10 @@ REID_WEIGHTS = os.path.join(
 # ReID 参数配置
 # =========================
 # 外观相似度阈值：需要根据真实摄像头画面调试
-REID_THRESHOLD = 0.75
+REID_THRESHOLD = 0.60
 
 # 同屏保护：候选身份在「同一摄像头」最近该时长内出现过，视为仍在同屏，不允许合并
-SAME_CAMERA_PROTECT = 2.0
+SAME_CAMERA_PROTECT = 1.0
 
 # 用户轨迹多长时间未出现后，从匹配库中删除（秒）
 IDENTITY_TTL = 30.0
@@ -100,17 +100,15 @@ class GlobalIdentityManager:
 
         best_id = None
         best_similarity = -1.0
+        debug = []
 
         # 搜索可匹配的历史身份
         for candidate_id, identity in self.identities.items():
+            gone = now - identity["camera_seen"].get(camera, -1e9)
 
             # 同屏保护：候选身份最近还在同一摄像头出现，说明是画面里的另一个人，跳过不合并
-            same_camera_recent = (
-                now - identity["camera_seen"].get(camera, -1e9)
-                < SAME_CAMERA_PROTECT
-            )
-
-            if same_camera_recent:
+            if gone < SAME_CAMERA_PROTECT:
+                debug.append(f"    {candidate_id}: 离开{gone:.1f}s < {SAME_CAMERA_PROTECT}s，跳过")
                 continue
 
             # 其余情况（离开当前摄像头足够久，或出现在其他摄像头）都允许外观匹配
@@ -119,14 +117,19 @@ class GlobalIdentityManager:
                 float(np.dot(feature, old_feature))
                 for old_feature in identity["features"]
             ]
-
             similarity = float(np.mean(similarities))
+            debug.append(f"    {candidate_id}: 离开{gone:.1f}s，相似度={similarity:.3f}")
 
             if similarity > best_similarity:
                 best_similarity = similarity
                 best_id = candidate_id
 
+        print(f"[ReID] {camera} 新轨迹 local={local_id}")
+        for line in debug:
+            print(line)
+
         if best_id is not None and best_similarity >= REID_THRESHOLD:
+            print(f"    => 匹配 {best_id}（{best_similarity:.3f} >= {REID_THRESHOLD}）")
             global_id = best_id
             identity = self.identities[global_id]
 
@@ -134,6 +137,7 @@ class GlobalIdentityManager:
             identity["last_seen"] = now
             identity["camera_seen"][camera] = now
         else:
+            print(f"    => 新建身份（最佳 {best_similarity:.3f} < {REID_THRESHOLD}）")
             global_id = self.new_identity(feature, camera, now)
 
         self.local_to_global[key] = global_id
