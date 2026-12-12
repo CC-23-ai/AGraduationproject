@@ -414,6 +414,35 @@
 ]
 ```
 
+### 6.6 上报摄像头状态 `POST /api/vision/cameras`
+
+视觉进程上报各摄像头的打开状态。
+
+请求体：
+
+```json
+{
+  "cameras": [
+    { "camera_id": "0", "status": "open" },
+    { "camera_id": "1", "status": "failed" }
+  ]
+}
+```
+
+- `status`：`open`（打开成功）/ `failed`（打开失败）
+
+响应 `200`：`{ "message": "ok" }`
+
+### 6.7 查询摄像头状态 `GET /api/vision/cameras`
+
+响应 `200`：
+
+```json
+[
+  { "id": 1, "camera_id": "0", "status": "open", "last_seen": "..." }
+]
+```
+
 ---
 
 ## 7. 数据结构速查
@@ -429,5 +458,6 @@
 | BehaviorEvent | `id, session_id, camera_id, track_id, visual_global_id, product_id, event_type, confidence, event_status, created_at` |
 | IdentityBinding | `id, visual_global_id, session_id, user_id, status, bound_at` |
 | IdentityPresence | `id, visual_global_id, camera_id, last_seen` |
+| CameraStatus | `id, camera_id, status, last_seen` |
 
 > 金额字段（`price` / `unit_price` / `subtotal` / `total_amount`）在数据库中为 `DECIMAL(10,2)`，接口返回时转为数字（单位：元）。

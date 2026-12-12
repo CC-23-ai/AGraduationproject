@@ -49,6 +49,7 @@ def create_app():
         from app.models import order as _order
         from app.models.identity_binding import IdentityBinding
         from app.models.identity_presence import IdentityPresence
+        from app.models.camera_status import CameraStatus
         db.create_all()
         if User.query.filter_by(role="admin").count() == 0:
             admin = User(username="admin", role="admin")

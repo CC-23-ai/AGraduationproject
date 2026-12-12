@@ -70,3 +70,24 @@ def post_identities(identities):
     except urllib.error.URLError as e:
         print("[event_client] 身份上报失败：", e)
         return None
+
+
+def post_cameras(cameras):
+    """上报摄像头状态到后端 /api/vision/cameras。
+
+    cameras: [{"camera_id": "0", "status": "open"}, ...]
+    """
+    payload = {"cameras": cameras}
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        BACKEND_URL + "/api/vision/cameras",
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=3) as resp:
+            return json.loads(resp.read())
+    except urllib.error.URLError as e:
+        print("[event_client] 摄像头上报失败：", e)
+        return None

@@ -13,6 +13,7 @@ import UserEvents from '../views/UserEvents.vue'
 import UserOrders from '../views/UserOrders.vue'
 import ChangePassword from '../views/ChangePassword.vue'
 import BindIdentity from '../views/BindIdentity.vue'
+import Cameras from '../views/Cameras.vue'
 
 const routes = [
   { path: '/login', name: 'login', component: Login, meta: { public: true } },
@@ -33,6 +34,7 @@ const routes = [
   { path: '/orders', name: 'orders', component: Orders, meta: { role: 'admin' } },
   { path: '/users', name: 'users', component: Users, meta: { role: 'admin' } },
   { path: '/bindings', name: 'bindings', component: BindIdentity, meta: { role: 'admin' } },
+  { path: '/cameras', name: 'cameras', component: Cameras, meta: { role: 'admin' } },
 ]
 
 const router = createRouter({

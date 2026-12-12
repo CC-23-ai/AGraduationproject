@@ -7,6 +7,7 @@ from app.models.cart import Cart, CartItem
 from app.models.product import Product
 from app.models.identity_binding import IdentityBinding
 from app.models.identity_presence import IdentityPresence
+from app.models.camera_status import CameraStatus
 
 bp = Blueprint("vision", __name__)
 
@@ -151,3 +152,36 @@ def list_identities():
                  .order_by(IdentityPresence.visual_global_id)
                  .all())
     return jsonify([p.to_dict() for p in presences])
+
+
+@bp.post("/cameras")
+def report_cameras():
+    """视觉进程上报摄像头状态。"""
+    data = request.get_json()
+    items = data.get("cameras") or []
+    now = datetime.utcnow()
+
+    for item in items:
+        cid = item.get("camera_id")
+        if cid is None:
+            continue
+        cid = str(cid)
+        cam = CameraStatus.query.filter_by(camera_id=cid).first()
+        if cam:
+            cam.status = item.get("status", cam.status)
+            cam.last_seen = now
+        else:
+            db.session.add(CameraStatus(
+                camera_id=cid,
+                status=item.get("status", "open"),
+                last_seen=now,
+            ))
+    db.session.commit()
+    return jsonify({"message": "ok"})
+
+
+@bp.get("/cameras")
+def list_cameras():
+    """查询所有摄像头状态（前端展示）。"""
+    cameras = CameraStatus.query.order_by(CameraStatus.camera_id).all()
+    return jsonify([c.to_dict() for c in cameras])

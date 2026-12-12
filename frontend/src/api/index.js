@@ -66,3 +66,6 @@ export const bindIdentity = (sessionId, visualGlobalId) =>
   http.post(`/sessions/${sessionId}/bind`, { visual_global_id: visualGlobalId })
 export const unbindIdentity = (sessionId) => http.delete(`/sessions/${sessionId}/bind`)
 export const listIdentityPresence = () => http.get('/vision/identities')
+
+// 摄像头状态
+export const listCameras = () => http.get('/vision/cameras')

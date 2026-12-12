@@ -11,7 +11,7 @@ from torchreid.utils import FeatureExtractor
 
 from detector import Detector
 from behavior_analyzer import BehaviorAnalyzer
-from event_client import post_event, post_identities
+from event_client import post_event, post_identities, post_cameras
 
 
 # =========================
@@ -169,6 +169,14 @@ class GlobalIdentityManager:
             del self.local_to_global[key]
 
 
+def report_cameras(captures):
+    """把各摄像头的打开状态上报到后端。"""
+    post_cameras([
+        {"camera_id": name, "status": "open" if cap.isOpened() else "failed"}
+        for name, cap in captures.items()
+    ])
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="YOLOv8 + OSNet 多摄像头行人重识别系统"
@@ -177,8 +185,8 @@ def main():
     parser.add_argument(
         "--cameras",
         nargs="+",
-        default=["0"],
-        help="摄像头编号或视频文件路径，例如 --cameras 0 1 或 --cameras video.mp4"
+        default=["0", "1", "2", "3", "4"],
+        help="摄像头编号或视频文件路径，默认尝试 5 路摄像头 0-4"
     )
 
     parser.add_argument(
@@ -300,6 +308,9 @@ def main():
                 "请检查设备编号和占用情况。"
             )
 
+    # 启动时上报一次摄像头状态
+    report_cameras(captures)
+
     manager = GlobalIdentityManager()
 
     # 用于暂停时显示上一帧
@@ -314,13 +325,14 @@ def main():
             now = time.time()
             manager.cleanup(now)
 
-            # 定期上报当前活跃身份（供前端绑定页面展示）
+            # 定期上报当前活跃身份与摄像头状态（供前端展示）
             if now - last_report > 2.0:
                 last_report = now
                 post_identities([
                     {"visual_global_id": gid, "camera_id": None}
                     for gid in manager.identities.keys()
                 ])
+                report_cameras(captures)
 
             opened_count = 0
 

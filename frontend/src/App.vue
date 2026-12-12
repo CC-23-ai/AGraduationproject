@@ -50,6 +50,9 @@
           <el-menu-item index="/bindings">
             <el-icon><Connection /></el-icon>身份绑定
           </el-menu-item>
+          <el-menu-item index="/cameras">
+            <el-icon><Monitor /></el-icon>摄像头状态
+          </el-menu-item>
           <el-menu-item index="/change-password">
             <el-icon><Lock /></el-icon>修改密码
           </el-menu-item>
@@ -76,7 +79,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { HomeFilled, Goods, VideoCamera, ShoppingCart, List, User, Lock, Connection } from '@element-plus/icons-vue'
+import { HomeFilled, Goods, VideoCamera, ShoppingCart, List, User, Lock, Connection, Monitor } from '@element-plus/icons-vue'
 
 const router = useRouter()
 
