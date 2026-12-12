@@ -44,7 +44,7 @@ def mouse_callback(event, x, y, flags, param):
 
 
 def main():
-    global current_frame, shelves
+    global current_frame, shelves, drawing, start_x, start_y, end_x, end_y
 
     parser = argparse.ArgumentParser(description="货架区域标定工具")
     parser.add_argument("--video", default="", help="视频文件路径")
