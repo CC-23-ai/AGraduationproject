@@ -1,3 +1,5 @@
+import os
+
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 from app import db
@@ -5,6 +7,18 @@ from app.models.product import Product
 from app.utils.auth import admin_required
 
 bp = Blueprint("products", __name__)
+
+# 训练商品名配置文件（训练脚本读它自动生成 data.yaml）
+_TRAIN_NAME_FILE = os.path.abspath(os.path.join(
+    os.path.dirname(__file__), "..", "..", "..", "datasets", "product_name.txt"
+))
+
+
+def _read_train_name():
+    if os.path.isfile(_TRAIN_NAME_FILE):
+        with open(_TRAIN_NAME_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip()
+    return ""
 
 
 @bp.get("/")
@@ -33,3 +47,24 @@ def create_product():
     db.session.add(p)
     db.session.commit()
     return jsonify(p.to_dict()), 201
+
+
+@bp.get("/train-name")
+@admin_required
+def get_train_name():
+    """读取当前训练商品名（训练脚本据此生成 data.yaml）。"""
+    return jsonify({"name": _read_train_name()})
+
+
+@bp.post("/train-name")
+@admin_required
+def set_train_name():
+    """设置训练商品名，保存到 datasets/product_name.txt。"""
+    data = request.get_json()
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "商品名不能为空"}), 400
+    os.makedirs(os.path.dirname(_TRAIN_NAME_FILE), exist_ok=True)
+    with open(_TRAIN_NAME_FILE, "w", encoding="utf-8") as f:
+        f.write(name)
+    return jsonify({"message": "ok", "name": name})

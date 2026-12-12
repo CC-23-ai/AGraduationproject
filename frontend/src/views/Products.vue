@@ -1,5 +1,18 @@
 <template>
   <div>
+    <!-- 训练配置 -->
+    <el-card shadow="never" style="margin-bottom:16px">
+      <template #header><span>商品模型训练配置</span></template>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span style="color:#666">训练商品名：</span>
+        <el-input v-model="trainName" placeholder="如 可乐" style="width:200px" />
+        <el-button type="primary" @click="handleSaveTrainName">保存</el-button>
+        <span style="color:#999;font-size:12px">
+          保存后，双击「train-drink（商品训练）.bat」会自动用这个名字训练，无需改代码
+        </span>
+      </div>
+    </el-card>
+
     <el-card shadow="never">
       <template #header>
         <div style="display:flex;justify-content:space-between;align-items:center">
@@ -52,13 +65,14 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getProducts, createProduct } from '../api/index.js'
+import { getProducts, createProduct, getTrainName, setTrainName } from '../api/index.js'
 import { ElMessage } from 'element-plus'
 
 const products = ref([])
 const loading = ref(false)
 const dialogVisible = ref(false)
 const form = ref({ product_code: '', name: '', category: '', price: 0 })
+const trainName = ref('')
 
 async function load() {
   loading.value = true
@@ -67,6 +81,26 @@ async function load() {
     products.value = res.data
   } finally {
     loading.value = false
+  }
+}
+
+async function loadTrainName() {
+  try {
+    const res = await getTrainName()
+    trainName.value = res.data.name
+  } catch {}
+}
+
+async function handleSaveTrainName() {
+  if (!trainName.value.trim()) {
+    ElMessage.warning('请输入训练商品名')
+    return
+  }
+  try {
+    await setTrainName(trainName.value.trim())
+    ElMessage.success('训练商品名已保存')
+  } catch (e) {
+    ElMessage.error('保存失败：' + (e.response?.data?.error || e.message))
   }
 }
 
@@ -82,5 +116,8 @@ async function handleCreate() {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadTrainName()
+})
 </script>
