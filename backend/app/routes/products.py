@@ -60,6 +60,16 @@ def create_product():
     return jsonify(p.to_dict()), 201
 
 
+@bp.delete("/<int:product_id>")
+@admin_required
+def delete_product(product_id):
+    """下架商品（软删除，status 改为 inactive，不再出现在列表）。"""
+    p = Product.query.get_or_404(product_id)
+    p.status = "inactive"
+    db.session.commit()
+    return jsonify({"message": "ok"})
+
+
 @bp.get("/train-name")
 @admin_required
 def get_train_name():

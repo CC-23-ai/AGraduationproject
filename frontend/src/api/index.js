@@ -38,6 +38,7 @@ export const registerUser = (data) => http.post('/auth/register', data)
 // 商品
 export const getProducts = () => http.get('/products/')
 export const createProduct = (data) => http.post('/products/', data)
+export const deleteProduct = (id) => http.delete(`/products/${id}`)
 export const getTrainName = () => http.get('/products/train-name')
 export const setTrainName = (name) => http.post('/products/train-name', { name })
 export const getTrainedName = () => http.get('/products/trained-name')

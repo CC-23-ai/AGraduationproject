@@ -41,6 +41,11 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }">
+            <el-button size="small" type="danger" plain @click="handleDelete(row)">移除</el-button>
+          </template>
+        </el-table-column>
       </el-table>
     </el-card>
 
@@ -70,8 +75,8 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getProducts, createProduct, getTrainName, setTrainName, getTrainedName } from '../api/index.js'
-import { ElMessage } from 'element-plus'
+import { getProducts, createProduct, deleteProduct, getTrainName, setTrainName, getTrainedName } from '../api/index.js'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const products = ref([])
 const loading = ref(false)
@@ -126,6 +131,21 @@ async function handleCreate() {
     load()
   } catch (e) {
     ElMessage.error('添加失败：' + (e.response?.data?.error || e.message))
+  }
+}
+
+async function handleDelete(row) {
+  try {
+    await ElMessageBox.confirm(`确认移除商品「${row.name}」？`, '提示', { type: 'warning' })
+  } catch {
+    return  // 用户取消
+  }
+  try {
+    await deleteProduct(row.id)
+    ElMessage.success('已移除')
+    load()
+  } catch (e) {
+    ElMessage.error('移除失败：' + (e.response?.data?.error || e.message))
   }
 }
 
