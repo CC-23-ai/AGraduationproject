@@ -60,10 +60,8 @@ class BehaviorAnalyzer:
         self.shelves = load_shelves()
         self.confirm_frames = confirm_frames
 
-        # 商品状态：name -> {"shelf": str|None, "frames_gone": int, "frames_back": int}
+        # 商品状态：name -> {"shelf", "left_from", "frames_gone", "frames_back", "picked_up"}
         self.product_state = {}
-        # 候选事件缓冲：key -> 已累计帧数
-        self.candidates = {}
 
     def analyze(self, persons, products):
         """
@@ -76,21 +74,24 @@ class BehaviorAnalyzer:
         """
         events = []
         now = time.time()
-
-        seen_products = set()
+        seen = set()
 
         for p in products:
             name = p["name"]
             cx, cy = center(p["box"])
             shelf = which_shelf(self.shelves, cx, cy)
-            state = self.product_state.setdefault(
-                name, {"shelf": shelf, "frames_gone": 0, "frames_back": 0}
-            )
+            state = self.product_state.setdefault(name, {
+                "shelf": None,
+                "left_from": None,
+                "frames_gone": 0,
+                "frames_back": 0,
+                "picked_up": False,
+            })
 
             if shelf is not None:
-                # 商品在货架上
-                if state["shelf"] is None and state["frames_gone"] >= self.confirm_frames:
-                    # 之前消失的商品重新回到货架 → 放回
+                # ---- 在货架上 ----
+                if state["shelf"] is None and state["picked_up"]:
+                    # 已拿取的商品回到货架 → 放回
                     events.append({
                         "event_type": "return",
                         "product_name": name,
@@ -100,23 +101,35 @@ class BehaviorAnalyzer:
                         "event_status": "pending",
                         "ts": now,
                     })
-                state.update(shelf=shelf, frames_gone=0, frames_back=state["frames_back"] + 1)
+                    state["picked_up"] = False
+                state["shelf"] = shelf
+                state["frames_gone"] = 0
+                state["frames_back"] += 1
             else:
-                # 商品不在任何货架区域内
+                # ---- 不在货架 ----
+                if state["shelf"] is not None:
+                    # 刚从货架离开，记录离开的货架并置空 shelf（否则 return 无法触发）
+                    state["left_from"] = state["shelf"]
+                    state["shelf"] = None
                 state["frames_gone"] += 1
                 state["frames_back"] = 0
-                # 只有原来在货架上的商品离开货架才可能被拿取
-                if state["shelf"] is not None and state["frames_gone"] == 1:
-                    state["left_from"] = state["shelf"]
 
-            seen_products.add(name)
+                # 离开货架连续 confirm_frames 帧 → 判定拿取（一次）
+                if (state["frames_gone"] == self.confirm_frames
+                        and not state["picked_up"]
+                        and state["left_from"] is not None):
+                    events.append({
+                        "event_type": "pickup",
+                        "product_name": name,
+                        "shelf": state["left_from"],
+                        "track_id": self._nearest_person(persons, p["box"]),
+                        "confidence": p["conf"],
+                        "event_status": "pending",
+                        "ts": now,
+                    })
+                    state["picked_up"] = True
 
-        # 商品完全消失（可能被拿走或被遮挡）
-        for name, state in self.product_state.items():
-            if name in seen_products:
-                continue
-            if state["shelf"] is not None and state["frames_gone"] < 10 ** 9:
-                pass  # 消失帧数由下次出现时判断
+            seen.add(name)
 
         return events
 

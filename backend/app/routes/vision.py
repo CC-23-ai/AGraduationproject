@@ -56,12 +56,22 @@ def receive_event():
             "error": "无法确定会话归属：缺少 session_id，且 visual_global_id 未绑定"
         }), 400
 
+    product_id = data.get("product_id")
+    product_name = data.get("product_name")
+
+    # 没传 product_id 时，按商品名反查后端商品（视觉侧只上报 YOLO 类别名）
+    if not product_id and product_name:
+        product = Product.query.filter_by(name=product_name).first()
+        if product:
+            product_id = product.id
+
     event = BehaviorEvent(
         session_id=session_id,
         camera_id=data.get("camera_id"),
         track_id=data.get("track_id"),
         visual_global_id=visual_global_id,
-        product_id=data.get("product_id"),
+        product_id=product_id,
+        product_name=product_name,
         event_type=data.get("event_type"),   # pickup / return
         confidence=data.get("confidence", 0.0),
         event_status=data.get("event_status", "pending"),
