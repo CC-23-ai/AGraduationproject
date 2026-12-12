@@ -49,6 +49,7 @@ def main():
     parser = argparse.ArgumentParser(description="货架区域标定工具")
     parser.add_argument("--video", default="", help="视频文件路径")
     parser.add_argument("--image", default="", help="图片文件路径")
+    parser.add_argument("--camera", type=int, default=None, help="摄像头编号，用实时画面标定")
     args = parser.parse_args()
 
     # 加载已有配置
@@ -70,8 +71,15 @@ def main():
         if frame is None:
             print("无法读取图片")
             return
+    elif args.camera is not None:
+        cap = cv2.VideoCapture(args.camera)
+        ok, frame = cap.read()
+        cap.release()
+        if not ok:
+            print("无法打开摄像头：", args.camera)
+            return
     else:
-        print("请通过 --video 或 --image 指定背景图")
+        print("请通过 --video、--image 或 --camera 指定背景图")
         return
 
     current_frame = frame.copy()
